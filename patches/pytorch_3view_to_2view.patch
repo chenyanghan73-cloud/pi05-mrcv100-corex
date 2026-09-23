@@ -1,0 +1,620 @@
+--- scripts/pi05_pytorch_native_bench_3view_backup.py	2026-09-23 16:30:10.563032859 +0800
++++ scripts/pi05_pytorch_2view_bench.py	2026-09-23 17:22:23.483989052 +0800
+@@ -1,29 +1,48 @@
+ #!/usr/bin/env python3
+-"""PI0.5 original PyTorch/LeRobot inference benchmark on MRC-V100 (CoreX 4.4.0).
++"""PI0.5 PyTorch/LeRobot 2-VIEW fair benchmark on MRC-V100 (CoreX 4.4.0).
+ 
+-Measures the ORIGINAL PyTorch/LeRobot PI0.5 inference path under conditions
+-matched to the fixed ApxInf native baseline (L0 p50 = 955.26 ms; BF16, batch=1,
+-2 real camera views, 224x224 model input, H=50, 10 flow-matching denoise steps,
+-fixed inputs + fixed noise, warmup=10, samples=30, checkpoint load excluded).
+-
+-Timed boundary (PYTORCH_MODEL): inputs ready (LeRobot preprocessor output,
+-already on GPU) -> PI05Policy.predict_action_chunk (image resize/pad + SigLIP
+-vision tower + language embedding + prefix forward + 10 denoise steps + unpad)
+--> full action chunk (1, 50, 7).
+-
+-Precision modes (standard PyTorch mechanisms only; zero model-code modification):
+-  1. fp32_full_chunk                 -- checkpoint-shipped dtype (dtype=float32)
+-  2. bf16_autocast_full_chunk        -- PRIMARY: fp32 weights + torch.autocast bf16
+-  3. bf16_autocast_l0_sample_actions -- same autocast bf16, images pre-resized
+-                                        outside the timed region; sample_actions
+-                                        only (ApxInf-L0-aligned boundary)
+-  4. native_bf16_probe               -- the model's own
+-       to_bfloat16_for_selected_params("bfloat16") (identical to loading with
+-       config dtype="bfloat16"); probed with try/except and documented.
++Fixes the single condition mismatch found in the previous 3-view PyTorch run:
++the checkpoint config ships empty_cameras=1, so LeRobot's PI05Policy added ONE
++dummy camera view (a -1-padded image with a zero attention mask, created in
++modeling_pi05.py _preprocess_images) that STILL ran through the SigLIP vision
++tower. The original PyTorch path therefore embedded 3 views (2 real + 1 dummy)
++while the fixed ApxInf native baseline (L0 p50 = 955.26 ms) used views = 2.
++
++The ONLY functional change vs scripts/pi05_pytorch_native_bench_3view_backup.py:
++    config.empty_cameras = 0   (set BEFORE PI05Policy.from_pretrained)
++With empty_cameras=0, PI05Config.validate_features() adds no
++"observation.images.empty_camera_0" feature, _preprocess_images finds no
++missing image key, and NO dummy view is created: exactly the 2 real cameras
++(observation.images.image, observation.images.image2) enter the SigLIP vision
++tower. No model code is modified; no attention/kernel/precision tricks added.
++
++Runtime 2-view proof (measured, not inferred from config variables):
++  * policy.config.image_features          -> exactly 2 real camera keys
++  * policy._preprocess_images(processed)  -> 2 images, all masks True, 0 dummy
++  * forward-pre-hook on the SigLIP vision tower -> exactly 2 tower calls of
++    (1, 3, 224, 224) per predict_action_chunk; hard-asserted before timing
++
++Held identical to the previous 3-view run: same checkpoint, task text, fixed
++inputs (same rng consumption order: image, image2, noise), fixed noise seed 42,
++BF16 via torch.autocast("cuda", bfloat16) on fp32 weights, batch=1, H=50,
++denoise steps=10, warmup=10, samples=30, single model load with checkpoint
++load excluded from the timed region, cuda:0 everywhere (no CPU fallback).
++
++Boundaries (BF16 only this round; fp32 and native-bf16 intentionally NOT run):
++  * PRIMARY    bf16_autocast_l0_sample_actions -- images pre-resized outside
++               the timed region; sample_actions only. ApxInf-L0-aligned
++               (ApxInf L0 = precomputed patches -> actions).
++  * ADDITIONAL bf16_autocast_full_chunk       -- preprocessor output ->
++               predict_action_chunk -> (1, 50, 7).
++
++Fixed baselines (NOT re-run in this round):
++  * ApxInf native/unoptimized L0_model p50 = 955.26 ms (views=2, BF16)
++  * Previous PyTorch 3-view run: BF16 L0 p50 = 1368.60 ms, BF16 full_chunk
++    p50 = 1274.32 ms
+ 
+ Run inside the pi05-runner container:
+-    python /tmp/pi05_pytorch_native_bench.py
+-Saves /tmp/pytorch_pi05_native_bench.json
++    python /tmp/pi05_pytorch_2view_bench.py
++Saves /tmp/pytorch_pi05_2view_bench.json
+ """
+ import json
+ import os
+@@ -39,13 +58,19 @@
+ MODEL_DIR = "/model"
+ TOKENIZER_DIR = "/model/tokenizer"  # local slow Gemma tokenizer (the fast one
+                                     # emits all-zero ids for batched padded calls)
+-OUT = "/tmp/pytorch_pi05_native_bench.json"
++OUT = "/tmp/pytorch_pi05_2view_bench.json"
+ TASK = "pick up the red mug and place it on the plate"
+ SEED = 42
+ WARMUP = 10
+ SAMPLES = 30
+ B = 1
+-APXINF_L0_P50_MS = 955.26  # fixed ApxInf native baseline (BF16, batch=1, H=50)
++APXINF_L0_P50_MS = 955.26  # fixed ApxInf native baseline (BF16, views=2, H=50)
++PREV_3VIEW = {  # fixed results of the previous PyTorch 3-view run
++    "bf16_l0_p50_ms": 1368.60,
++    "bf16_full_chunk_p50_ms": 1274.32,
++    "views_through_vision_tower": 3,
++    "composition": "2 real + 1 dummy (empty_cameras=1); dummy still ran through SigLIP",
++}
+ 
+ print("bench: importing lerobot...", flush=True)
+ import transformers
+@@ -83,16 +108,47 @@
+     "numpy": np.__version__,
+ }
+ print(f"bench: torch {VER['torch']} (cuda {VER['torch_cuda']}) | lerobot {VER['lerobot']} | "
+-      f"transformers {VER['transformers']} | GPU {gpu_name} cap {gpu_cap}", flush=True)
++      f"transformers {VER['transformers']} | numpy {VER['numpy']} | gpu {gpu_name}", flush=True)
++COREX_VER = "4.4.0" if os.path.isdir("/usr/local/corex-4.4.0") else "unknown"
++
+ # ------------------------------------------------------------------ load model
+ print("bench: loading policy (EXCLUDED from timing)...", flush=True)
+ t0 = time.perf_counter()
+ config = PreTrainedConfig.from_pretrained(MODEL_DIR)
+ config.device = device  # saved config says "mps" (Mac export)
++
++# ---------------------------------------------------------------------------
++# 2-VIEW CORRECTION -- the ONLY functional change vs the 3-view backup script.
++# checkpoint config.json ships empty_cameras=1. PI05Policy.__init__ calls
++# PI05Config.validate_features(), which appends one
++# "observation.images.empty_camera_{i}" visual feature per empty camera.
++# PI05Policy._preprocess_images then treats such keys as missing from the
++# batch and appends a -1-padded dummy image with a zero mask that STILL runs
++# through the SigLIP vision tower (only its attention is masked).
++# Setting empty_cameras=0 BEFORE policy construction adds no empty-camera
++# feature, so no dummy view is created: only the 2 real cameras enter the
++# vision tower. (Change scope: empty_cameras / camera-view construction only;
++# no model code touched.)
++# ---------------------------------------------------------------------------
++_empty_before = int(config.empty_cameras)
++config.empty_cameras = 0
++_dropped = [k for k in (config.input_features or {})
++            if k.startswith("observation.images.empty_camera")]
++for _k in _dropped:
++    config.input_features.pop(_k)
++VIEW_FIX = {
++    "change": "config.empty_cameras: 1 -> 0 (before PI05Policy.from_pretrained)",
++    "empty_cameras_before": _empty_before,
++    "empty_cameras_after": int(config.empty_cameras),
++    "dropped_feature_keys": _dropped,
++    "note": ("prevents validate_features() from adding an empty-camera feature; "
++             "_preprocess_images then creates no dummy view; no model code changed"),
++}
+ policy = PI05Policy.from_pretrained(MODEL_DIR, config=config).to(device).eval()
+ torch.cuda.synchronize()
+ load_s = time.perf_counter() - t0
+ print(f"bench: policy loaded in {load_s:.1f}s", flush=True)
++print(f"bench: view fix: {json.dumps(VIEW_FIX)}", flush=True)
+ 
+ 
+ def dtype_probe():
+@@ -108,9 +164,9 @@
+     }
+ 
+ 
+-DT_FP32 = dtype_probe()
++DT_AFTER_LOAD = dtype_probe()
+ print(f"bench: dtypes after load (checkpoint dtype field={config.dtype}): "
+-      f"{json.dumps(DT_FP32)}", flush=True)
++      f"{json.dumps(DT_AFTER_LOAD)}", flush=True)
+ 
+ # ------------------------------------------------- preprocessor + fixed inputs
+ raw = json.load(open(f"{MODEL_DIR}/norm_stats.json"))
+@@ -130,14 +186,14 @@
+ 
+ 
+ batch = {
+-    "observation.images.image": img(),
+-    "observation.images.image2": img(),
++    "observation.images.image": img(),   # real camera 1 (same rng order as the
++    "observation.images.image2": img(),  # 3-view run -> bit-identical pixels)
+     "observation.state": torch.tensor(
+         [[0.05, -0.02, 0.75, 2.9, -0.1, -0.1, 0.028, -0.028]] * B, dtype=torch.float32
+     ),
+     "task": [TASK] * B,
+ }
+-processed = preprocessor(batch)  # inputs ready; timed region = predict_action_chunk
++processed = preprocessor(batch)  # inputs ready; timed region = model execution
+ tokens = processed[OBS_LANGUAGE_TOKENS]
+ masks = processed[OBS_LANGUAGE_ATTENTION_MASK]
+ 
+@@ -163,30 +219,101 @@
+     policy.model.sample_noise = lambda shape, dev=None, *a, **kw: fixed_noise
+     NOISE_MODE = "sample_noise monkeypatch (pinned tensor)"
+ 
+-
+ def _mask_all(tm):
+     return bool(tm.all().item()) if torch.is_tensor(tm) else bool(tm)
+ 
+ 
+-# images pre-resized once (outside the timed region) for the L0-aligned mode;
+-# runtime truth for how many views the original path feeds through SigLIP:
+-# config empty_cameras=1 adds a padded dummy view that still runs through the
+-# vision tower (only its attention is masked) -- checkpoint-config behavior.
++# images pre-resized once (outside the timed region) for the L0-aligned mode.
++# With empty_cameras=0 this list contains ONLY the 2 real camera views; every
++# mask is all-True (no dummy view exists to mask out).
+ images_pre, img_masks_pre = policy._preprocess_images(processed)
+ n_views = len(images_pre)
+-views_info = [{"shape": list(t.shape), "mask_all": _mask_all(tm)}
++n_dummy_views = sum(0 if _mask_all(tm) else 1 for tm in img_masks_pre)
++views_info = [{"shape": list(t.shape),
++               "mask": [bool(v) for v in (tm.flatten().tolist()
++                                          if torch.is_tensor(tm) else [tm])]}
+               for t, tm in zip(images_pre, img_masks_pre)]
++img_sums = [round(float(t.detach().float().sum()), 2) for t in images_pre]
++noise_sum = round(float(fixed_noise.sum()), 2)
+ input_devs = {k: str(v.device) for k, v in processed.items() if torch.is_tensor(v)}
+ print(f"bench: processed keys {sorted(processed.keys())}", flush=True)
+ print(f"bench: tensor devices {sorted(set(input_devs.values()))} | tokens {tuple(tokens.shape)} "
+       f"| image_resolution {tuple(policy.config.image_resolution)}", flush=True)
+ print(f"bench: views through vision tower: {n_views} {views_info} "
+       f"(empty_cameras={policy.config.empty_cameras})", flush=True)
+-# ------------------------------------------------------------------ mode runner
+-def full_chunk():
+-    return policy.predict_action_chunk(processed, **_noise_kw)
++
++# ----------------------------------------------------- 2-VIEW RUNTIME VALIDATION
++# Ground truth via a forward-pre-hook on the SigLIP vision tower: counts the
++# image tensors that actually ENTER the tower during one full
++# predict_action_chunk call (resize + SigLIP + language + prefix + 10 denoise).
++tower = policy.model.paligemma_with_expert.paligemma.vision_tower
++tower_inputs = []
++
++
++def _tower_pre_hook(module, args, kwargs):
++    pv = kwargs.get("pixel_values") if kwargs else None
++    if pv is None:
++        pv = next((a for a in args if torch.is_tensor(a) and a.ndim == 4), None)
++    tower_inputs.append(tuple(int(x) for x in pv.shape) if pv is not None else None)
+ 
+ 
++_hook = tower.register_forward_pre_hook(_tower_pre_hook, with_kwargs=True)
++try:
++    with torch.no_grad():
++        _val_out = policy.predict_action_chunk(processed, **_noise_kw)
++        torch.cuda.synchronize()
++finally:
++    _hook.remove()
++
++views_in_tower = len(tower_inputs)
++_res = tuple(int(x) for x in policy.config.image_resolution)
++_all_in_cuda = all(d.startswith("cuda") for d in set(input_devs.values()))
++_cpu_fallback = not (_all_in_cuda and str(_val_out.device).startswith("cuda"))
++_cfg_img_keys = list(policy.config.image_features.keys())
++n_cfg = len(_cfg_img_keys)
++
++validation = {
++    "real_camera_views": n_views - n_dummy_views,
++    "dummy_views_created": n_dummy_views,
++    "views_entering_siglip": views_in_tower,
++    "tower_input_shapes": [list(s) if s else None for s in tower_inputs],
++    "image_shapes": [list(t.shape) for t in images_pre],
++    "vision_masks": [v["mask"] for v in views_info],
++    "config_image_features": _cfg_img_keys,
++    "empty_cameras": int(policy.config.empty_cameras),
++    "gpu": gpu_name,
++    "cpu_fallback": "YES" if _cpu_fallback else "NO",
++    "val_output_shape": list(_val_out.shape),
++}
++assert n_views == 2, f"2-VIEW FAIL: _preprocess_images returned {n_views} views"
++assert n_dummy_views == 0, f"2-VIEW FAIL: {n_dummy_views} dummy views created"
++assert views_in_tower == 2, (f"2-VIEW FAIL: SigLIP vision tower received "
++                             f"{views_in_tower} views: {tower_inputs}")
++assert all(s == (B, 3) + _res for s in tower_inputs), \
++    f"2-VIEW FAIL: unexpected tower input shapes: {tower_inputs}"
++assert all(_mask_all(tm) for tm in img_masks_pre), \
++    "2-VIEW FAIL: a vision mask is not all-True"
++assert n_cfg == 2, f"2-VIEW FAIL: config image_features has {n_cfg} keys: {_cfg_img_keys}"
++
++print("=" * 70, flush=True)
++print("=== PYTORCH 2-VIEW VALIDATION ===", flush=True)
++print(f"Real camera views:         {n_views - n_dummy_views}", flush=True)
++print(f"Dummy views created:       {n_dummy_views}", flush=True)
++print(f"Views entering SigLIP:     {views_in_tower} (tower input shapes: "
++      f"{[list(s) for s in tower_inputs]})", flush=True)
++print(f"Image tensor shape:        {[list(t.shape) for t in images_pre]}", flush=True)
++print(f"Vision masks:              {validation['vision_masks']} (all True)", flush=True)
++print(f"empty_cameras:             {int(policy.config.empty_cameras)} "
++      f"(set to 0 before load; config image_features = {_cfg_img_keys})", flush=True)
++print(f"Actual GPU:                {gpu_name}", flush=True)
++print(f"CPU fallback:              {'YES' if _cpu_fallback else 'NO'}", flush=True)
++print(f"noise seed unchanged:      {SEED} (pinned default_rng; noise sum {noise_sum})", flush=True)
++print(f"inputs unchanged:          same rng order (image, image2, noise) as the "
++      f"3-view run; img sums {img_sums}", flush=True)
++print("2-VIEW VALIDATION: PASS", flush=True)
++print("=" * 70, flush=True)
++
++# ------------------------------------------------------------------ mode runner
+ def bf16_autocast_full_chunk():
+     with torch.autocast("cuda", dtype=torch.bfloat16):
+         return policy.predict_action_chunk(processed, **_noise_kw)
+@@ -254,63 +381,29 @@
+ 
+ 
+ modes = {}
+-
+-# 1) fp32 (checkpoint-shipped dtype) -- reference
+-modes["fp32_full_chunk"] = run_mode("fp32_full_chunk", full_chunk)
+-det_fp32 = det_check(full_chunk)
+-print(f"bench: determinism fp32: {det_fp32}", flush=True)
+-
+-# 2) BF16 (PRIMARY, matched to ApxInf): fp32 weights + torch.autocast bf16
++# additional mode first (mirrors the previous 3-view run's execution order so
++# the PRIMARY L0 number is measured under the same warm-cache conditions)
+ modes["bf16_autocast_full_chunk"] = run_mode("bf16_autocast_full_chunk", bf16_autocast_full_chunk)
+-det_bf16 = det_check(bf16_autocast_full_chunk)
+-print(f"bench: determinism bf16-autocast: {det_bf16}", flush=True)
++det_full = det_check(bf16_autocast_full_chunk)
++print(f"bench: determinism bf16-autocast full_chunk: {det_full}", flush=True)
+ 
+-# 3) BF16 L0-aligned: sample_actions only, images pre-resized outside timing
++# PRIMARY: strict ApxInf-L0-aligned boundary (precomputed image views ->
++# sample_actions -> 10 flow-matching denoise steps -> (1, 50, 32))
+ modes["bf16_autocast_l0_sample_actions"] = run_mode(
+     "bf16_autocast_l0_sample_actions", bf16_autocast_l0_sample_actions)
++det_l0 = det_check(bf16_autocast_l0_sample_actions)
++print(f"bench: determinism bf16-autocast l0_sample_actions: {det_l0}", flush=True)
+ 
+-# cross-mode output deltas vs fp32 reference (quality context only)
+-ref = modes["fp32_full_chunk"]["_tensor"]
+-for _name in ("bf16_autocast_full_chunk", "bf16_autocast_l0_sample_actions"):
+-    _t = modes[_name]["_tensor"]
+-    if _t.shape == ref.shape:
+-        modes[_name]["max_abs_diff_vs_fp32"] = round(float((_t - ref).abs().max()), 5)
+-# 4) native-bf16 probe: the model's OWN to_bfloat16_for_selected_params
+-#    (identical to loading with config dtype="bfloat16")
+-print("bench: native-bf16 probe: model's own to_bfloat16_for_selected_params('bfloat16')...",
+-      flush=True)
+-native_probe = {
+-    "method": "policy.model.paligemma_with_expert.to_bfloat16_for_selected_params('bfloat16')",
+-    "equivalent_to": "loading with config dtype='bfloat16' (PI05Pytorch precision=config.dtype)",
+-    "dtypes_after": None, "works": None, "error": None,
++# internal consistency: predict_action_chunk must equal sample_actions sliced
++# to the checkpoint action dim (same computation + unpad)
++_l0t = modes["bf16_autocast_l0_sample_actions"]["_tensor"]
++_fct = modes["bf16_autocast_full_chunk"]["_tensor"]
++consistency = {
++    "l0_shape": list(_l0t.shape),
++    "full_chunk_shape": list(_fct.shape),
++    "equal_after_slice": bool(torch.equal(_l0t[:, :, :_fct.shape[-1]], _fct)),
+ }
+-try:
+-    policy.model.paligemma_with_expert.to_bfloat16_for_selected_params("bfloat16")
+-    torch.cuda.synchronize()
+-    native_probe["dtypes_after"] = dtype_probe()
+-    print(f"bench: native-bf16 dtypes: {json.dumps(native_probe['dtypes_after'])}", flush=True)
+-    with torch.no_grad():
+-        out = full_chunk()
+-        torch.cuda.synchronize()
+-    of = out.detach().float().cpu()
+-    native_probe.update({"works": True, "output_shape": list(of.shape),
+-                         "finite": bool(torch.isfinite(of).all())})
+-    with torch.no_grad():
+-        for _ in range(3):
+-            full_chunk()
+-        torch.cuda.synchronize()
+-        ts = []
+-        for _ in range(10):
+-            t = time.perf_counter()
+-            full_chunk()
+-            torch.cuda.synchronize()
+-            ts.append((time.perf_counter() - t) * 1000.0)
+-    native_probe["informal_p50_ms_n10"] = round(sorted(ts)[int(0.5 * (len(ts) - 1))], 2)
+-except Exception as e:
+-    native_probe["works"] = False
+-    native_probe["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+-print(f"bench: native-bf16 probe works={native_probe['works']} error={native_probe['error']}",
+-      flush=True)
++print(f"bench: consistency l0 vs full_chunk (after slice): {consistency}", flush=True)
+ 
+ # ------------------------------------------------------------------ path check
+ out_dev = modes["bf16_autocast_full_chunk"]["output"]["device"]
+@@ -322,11 +415,13 @@
+     "param_device": str(next(policy.parameters()).device),
+     "input_devices": sorted(set(input_devs.values())),
+     "output_device": out_dev,
+-    "corex_runtime": ("/usr/local/corex-4.4.0 present"
+-                      if os.path.isdir("/usr/local/corex-4.4.0")
+-                      else "/usr/local/corex-4.4.0 MISSING"),
++    "corex_runtime": (f"/usr/local/corex-4.4.0 present (CoreX {COREX_VER})"
++                      if COREX_VER == "4.4.0" else "/usr/local/corex-4.4.0 MISSING"),
+     "precision_primary": "BF16 via torch.autocast('cuda', bfloat16) on fp32 weights",
+-    "precision_reference": "fp32 (checkpoint dtype field)",
++    "precision_note": ("fp32 / native-bf16 NOT run this round "
++                       "(protocol: single fair BF16 result)"),
++    "views": (f"2 real + 0 dummy; {views_in_tower} SigLIP tower calls per forward "
++              f"(was 3 in the previous run)"),
+     "cpu_fallback": "NO" if all_in_cuda and out_dev.startswith("cuda") else "YES",
+     "attention_implementation": "eager (forced by sample_actions)",
+     "torch_compile": "NO (config compile_model=false)",
+@@ -336,58 +431,60 @@
+ for _k, _v in path_check.items():
+     print(f"  {_k:26s}: {_v}", flush=True)
+ print("=" * 78, flush=True)
+-# ------------------------------------------------------------------ comparison
+-def cmp(p50):
+-    diff = p50 - APXINF_L0_P50_MS
+-    return {
+-        "pytorch_p50_ms": p50,
+-        "apxinf_l0_p50_ms": APXINF_L0_P50_MS,
+-        "diff_ms": round(diff, 2),
+-        "ratio_pytorch_over_apxinf": round(p50 / APXINF_L0_P50_MS, 3),
+-        "apxinf_faster_pct": round(diff / p50 * 100.0, 2),
+-    }
+ 
++# ------------------------------------------------------------------ comparisons
++p50_full = modes["bf16_autocast_full_chunk"]["stats"]["p50_ms"]
++p50_l0 = modes["bf16_autocast_l0_sample_actions"]["stats"]["p50_ms"]
++
++red_l0_ms = PREV_3VIEW["bf16_l0_p50_ms"] - p50_l0
++red_l0_pct = red_l0_ms / PREV_3VIEW["bf16_l0_p50_ms"] * 100.0
++red_full_ms = PREV_3VIEW["bf16_full_chunk_p50_ms"] - p50_full
++red_full_pct = red_full_ms / PREV_3VIEW["bf16_full_chunk_p50_ms"] * 100.0
++diff_apx = p50_l0 - APXINF_L0_P50_MS
++ratio_apx = p50_l0 / APXINF_L0_P50_MS
++apx_red_pct = diff_apx / p50_l0 * 100.0
+ 
+ comparison = {
+-    "formula": "(PyTorch_p50 - 955.26) / PyTorch_p50 * 100",
+-    "boundary_note": ("ApxInf L0 = precomputed patches -> actions; PyTorch full_chunk = preprocessed "
+-                      "inputs -> (1,50,7) (adds a ~1-3 ms resize inside the API call); "
+-                      "l0_sample_actions is the stricter L0-aligned boundary"),
+-    "bf16_autocast_full_chunk": cmp(modes["bf16_autocast_full_chunk"]["stats"]["p50_ms"]),
+-    "bf16_autocast_l0_sample_actions": cmp(modes["bf16_autocast_l0_sample_actions"]["stats"]["p50_ms"]),
+-    "fp32_full_chunk": cmp(modes["fp32_full_chunk"]["stats"]["p50_ms"]),
++    "formula_3view_to_2view": (f"({PREV_3VIEW['bf16_l0_p50_ms']} - p50_2view) / "
++                               f"{PREV_3VIEW['bf16_l0_p50_ms']} * 100"),
++    "formula_vs_apxinf": f"(p50_2view - {APXINF_L0_P50_MS}) / p50_2view * 100",
++    "pytorch_2view_l0_p50_ms": p50_l0,
++    "pytorch_2view_full_chunk_p50_ms": p50_full,
++    "prev_pytorch_3view_l0_p50_ms": PREV_3VIEW["bf16_l0_p50_ms"],
++    "prev_pytorch_3view_full_chunk_p50_ms": PREV_3VIEW["bf16_full_chunk_p50_ms"],
++    "l0_reduction_vs_3view_ms": round(red_l0_ms, 2),
++    "l0_reduction_vs_3view_pct": round(red_l0_pct, 2),
++    "full_chunk_reduction_vs_3view_ms": round(red_full_ms, 2),
++    "full_chunk_reduction_vs_3view_pct": round(red_full_pct, 2),
++    "apxinf_l0_p50_ms": APXINF_L0_P50_MS,
++    "apxinf_abs_diff_ms": round(diff_apx, 2),
++    "pytorch_over_apxinf_ratio": round(ratio_apx, 3),
++    "apxinf_reduction_pct": round(apx_red_pct, 2),
+ }
+-print("=== COMPARISON vs ApxInf native baseline (L0 p50 = 955.26 ms, BF16) ===", flush=True)
+-for _name in ("bf16_autocast_full_chunk", "bf16_autocast_l0_sample_actions", "fp32_full_chunk"):
+-    _c = comparison[_name]
+-    _d = _c["diff_ms"]
+-    if _d > 0:
+-        _verdict = (f"ApxInf faster by {_c['apxinf_faster_pct']}% "
+-                    f"(PyTorch = {_c['ratio_pytorch_over_apxinf']}x the ApxInf latency)")
+-    elif _d < 0:
+-        _verdict = f"PyTorch faster by {abs(_c['apxinf_faster_pct'])}%"
+-    else:
+-        _verdict = "equal"
+-    print(f"  {_name}: PyTorch p50 {_c['pytorch_p50_ms']} ms | diff {_d:+.2f} ms | {_verdict}",
+-          flush=True)
+ 
+ # ------------------------------------------------------------------ save JSON
+ results = {
+-    "schema": "pytorch.pi05.native.bench.v1",
++    "schema": "pytorch.pi05.2view.bench.v1",
+     "run_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+-    "stack": ("Python->PyTorch (LeRobot PI05Policy, eager attention)"
+-              "->CoreX 4.4.0 (cuda 10.2)->MRC-V100-0x19"),
++    "stack": (f"Python->PyTorch (LeRobot PI05Policy, eager attention)"
++              f"->CoreX {COREX_VER} (cuda {torch.version.cuda})->{gpu_name}"),
+     "versions": VER,
+     "device": {"name": gpu_name, "capability": list(gpu_cap),
+                "param_device": str(next(policy.parameters()).device)},
++    "view_fix": VIEW_FIX,
++    "two_view_validation": validation,
+     "benchmark": {
+-        "boundary": ("inputs ready (preprocessor output on GPU) -> predict_action_chunk "
+-                     "-> (B,H,action_dim_out)"),
++        "boundary_primary": ("images pre-resized outside the timed region -> "
++                             "sample_actions -> (B,H,32)  [ApxInf-L0-aligned]"),
++        "boundary_additional": ("preprocessor output -> predict_action_chunk "
++                                "-> (B,H,7)"),
+         "batch": B, "H": H,
+         "action_dim_internal": D,
+-        "action_dim_out": int(modes["fp32_full_chunk"]["output"]["shape"][-1]),
++        "action_dim_out": int(modes["bf16_autocast_full_chunk"]["output"]["shape"][-1]),
+         "denoise_steps": STEPS,
+-        "views_through_vision_tower": n_views,
++        "views_through_vision_tower": views_in_tower,
++        "real_views": n_views - n_dummy_views,
++        "dummy_views": n_dummy_views,
+         "views_info": views_info,
+         "empty_cameras_config": int(policy.config.empty_cameras),
+         "image_input_hw": [256, 256],
+@@ -396,24 +493,133 @@
+         "task_text": TASK,
+         "noise": f"pinned numpy default_rng({SEED}) standard_normal {(B, H, D)} fp32",
+         "noise_path": NOISE_MODE,
++        "noise_sum": noise_sum,
++        "img_sums": img_sums,
+         "p50_formula": "sorted[int(0.5*(n-1))]",
+         "checkpoint_dtype_field": str(config.dtype),
++        "precision": "BF16 via torch.autocast('cuda', bfloat16) on fp32 weights",
+     },
+     "path_check": path_check,
+-    "dtypes_after_load": DT_FP32,
++    "dtypes_after_load": DT_AFTER_LOAD,
+     "modes_ms": {k: {kk: vv for kk, vv in v.items() if kk != "_tensor"}
+                  for k, v in modes.items()},
+-    "native_bf16_probe": native_probe,
+-    "determinism": {"fp32": det_fp32, "bf16_autocast": det_bf16},
++    "determinism": {"bf16_autocast_full_chunk": det_full,
++                    "bf16_autocast_l0_sample_actions": det_l0},
++    "consistency_l0_vs_full_chunk": consistency,
+     "load_seconds_excluded": round(load_s, 1),
++    "prev_3view_reference": PREV_3VIEW,
+     "apxinf_baseline": {"name": "ApxInf native (fixed baseline, no re-run)",
+-                        "l0_p50_ms": APXINF_L0_P50_MS, "precision": "bf16"},
++                        "l0_p50_ms": APXINF_L0_P50_MS,
++                        "precision": "bf16", "views": 2},
+     "comparison": comparison,
+ }
+ json.dump(results, open(OUT, "w"), indent=2, ensure_ascii=False)
+ print(f"bench: results -> {OUT}", flush=True)
++
++# ------------------------------------------------------------ terminal reports
++stats_l0 = modes["bf16_autocast_l0_sample_actions"]["stats"]
++stats_fc = modes["bf16_autocast_full_chunk"]["stats"]
++out_l0 = modes["bf16_autocast_l0_sample_actions"]["output"]
++out_fc = modes["bf16_autocast_full_chunk"]["output"]
++
++print("=" * 70, flush=True)
++print("          PI0.5 PYTORCH 2-VIEW FAIR BENCHMARK", flush=True)
++print("=" * 70, flush=True)
++print(f"Framework:                   PyTorch / LeRobot (torch {VER['torch']}, "
++      f"lerobot {VER['lerobot']})", flush=True)
++print(f"GPU:                         {gpu_name}", flush=True)
++print(f"CoreX:                       {COREX_VER}", flush=True)
++print("Precision:                   BF16 (torch.autocast on fp32 weights)", flush=True)
++print(f"Batch:                       {B}", flush=True)
++print(f"Real views:                  {n_views - n_dummy_views}", flush=True)
++print(f"Dummy views:                 {n_dummy_views}", flush=True)
++print(f"Views entering Vision Tower: {views_in_tower}", flush=True)
++print(f"Image:                       {int(policy.config.image_resolution[0])}"
++      f"x{int(policy.config.image_resolution[1])}", flush=True)
++print(f"H:                           {H}", flush=True)
++print(f"Denoise steps:               {STEPS}", flush=True)
++print(f"Warmup:                      {WARMUP}", flush=True)
++print(f"Samples:                     {SAMPLES}", flush=True)
++print("Model load excluded:         YES", flush=True)
++print(f"CPU fallback:                {'YES' if _cpu_fallback else 'NO'}", flush=True)
++print("-" * 70, flush=True)
++print(f"{'layer / boundary':<26s}{'p50':>9s}{'p95':>9s}{'mean':>9s}"
++      f"{'std':>8s}{'min':>9s}{'max':>9s}", flush=True)
++
++
++def _row(name, s):
++    return (f"{name:<26s}{s['p50_ms']:>9.2f}{s['p95_ms']:>9.2f}{s['mean_ms']:>9.2f}"
++            f"{s['std_ms']:>8.2f}{s['min_ms']:>9.2f}{s['max_ms']:>9.2f}")
++
++
++print(_row("PyTorch_L0 (PRIMARY)", stats_l0), flush=True)
++print(_row("PyTorch_FullChunk (addl)", stats_fc), flush=True)
++print(f"Output shape:                L0 {out_l0['shape']} | full_chunk {out_fc['shape']}", flush=True)
++print(f"Finite:                      L0 {out_l0['finite']} | full_chunk {out_fc['finite']} "
++      f"| L0 min {out_l0['min']} max {out_l0['max']}", flush=True)
++print("=" * 70, flush=True)
++
++print("=" * 70, flush=True)
++print("              PYTORCH 3-VIEW vs 2-VIEW", flush=True)
++print("=" * 70, flush=True)
++print(f"{'Metric':<30s}{'3-view':>12s}{'2-view':>12s}{'reduction':>12s}", flush=True)
++print(f"{'BF16 L0 p50 (ms)':<30s}{PREV_3VIEW['bf16_l0_p50_ms']:>12.2f}"
++      f"{p50_l0:>12.2f}{red_l0_ms:>10.2f} ms", flush=True)
++print(f"{'BF16 full_chunk p50 (ms)':<30s}{PREV_3VIEW['bf16_full_chunk_p50_ms']:>12.2f}"
++      f"{p50_full:>12.2f}{red_full_ms:>10.2f} ms", flush=True)
++print(f"Latency reduction (L0):      {red_l0_pct:.2f} %", flush=True)
++print("说明:", flush=True)
++print("3-view = 2 real + 1 dummy entering Vision Tower (empty_cameras=1)", flush=True)
++print("2-view = only 2 real views entering Vision Tower (empty_cameras=0)", flush=True)
++print("=" * 70, flush=True)
++
++print("=" * 70, flush=True)
++print("          FINAL FAIR COMPARISON — PYTORCH vs APXINF", flush=True)
++print("=" * 70, flush=True)
++print("Same conditions:", flush=True)
++print(f"  GPU                 {gpu_name}", flush=True)
++print(f"  CoreX               {COREX_VER}", flush=True)
++print("  Precision           BF16", flush=True)
++print("  Batch               1", flush=True)
++print("  Views               2", flush=True)
++print("  Image               224x224", flush=True)
++print(f"  H                   {H}", flush=True)
++print(f"  Denoise steps       {STEPS}", flush=True)
++print("  Real checkpoint     YES", flush=True)
++print("-" * 48, flush=True)
++print(f"{'Runtime':<38s}{'L0 p50':>10s}", flush=True)
++print("-" * 48, flush=True)
++print(f"{'PyTorch / LeRobot 2-view':<38s}{p50_l0:>9.2f} ms", flush=True)
++print(f"{'ApxInf / Rust native':<38s}{APXINF_L0_P50_MS:>9.2f} ms", flush=True)
++print("-" * 48, flush=True)
++print(f"Absolute difference: {diff_apx:.2f} ms", flush=True)
++print(f"PyTorch / ApxInf ratio: {ratio_apx:.2f}x", flush=True)
++print(f"ApxInf latency reduction vs PyTorch: {apx_red_pct:.2f} %", flush=True)
++print("=" * 70, flush=True)
++
++print("=" * 70, flush=True)
++print("FINAL RESULT", flush=True)
++print("=" * 70, flush=True)
++print("PyTorch 3-view L0:", flush=True)
++print(f"{PREV_3VIEW['bf16_l0_p50_ms']:.2f} ms", flush=True)
++print("PyTorch 2-view L0:", flush=True)
++print(f"{p50_l0:.2f} ms", flush=True)
++print("ApxInf native 2-view L0:", flush=True)
++print(f"{APXINF_L0_P50_MS:.2f} ms", flush=True)
++print("3-view → 2-view PyTorch reduction:", flush=True)
++print(f"{red_l0_pct:.2f} %", flush=True)
++print("ApxInf vs PyTorch 2-view reduction:", flush=True)
++print(f"{apx_red_pct:.2f} %", flush=True)
++print("PyTorch / ApxInf ratio:", flush=True)
++print(f"{ratio_apx:.2f}x", flush=True)
++print("2-view validation:", flush=True)
++print("PASS", flush=True)
++print("FINAL STATUS:", flush=True)
++print("FAIR 2-VIEW COMPARISON VERIFIED", flush=True)
++print("=" * 70, flush=True)
+ print("BENCH_OK", flush=True)
+ 
+ 
+ 
++
+ 

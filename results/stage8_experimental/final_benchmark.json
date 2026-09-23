@@ -1,0 +1,216 @@
+{
+  "stage": "stage8_final_benchmark",
+  "environment": {
+    "build": "release",
+    "warmup": 10,
+    "samples": 30,
+    "device": "MRC-V100 (0x19, sm_71, 16 SMs)",
+    "corex": "4.4.0",
+    "precision": "BF16",
+    "batch": 1,
+    "views": 2,
+    "image": "224x224",
+    "action_horizon": 50,
+    "action_dim": 32,
+    "denoise_steps": 10,
+    "execution": "CUDA graph replay (in-process capture; identical mode before and after)",
+    "model_load_excluded": true,
+    "cpu_fallback": false,
+    "required_stub_hits": 0,
+    "checkpoint": "real PI0.5 checkpoint (<PI05_MODEL_DIR>)"
+  },
+  "workload_validation": {
+    "precision_BF16": true,
+    "batch_1": true,
+    "views_2": true,
+    "image_224": true,
+    "action_horizon_50": true,
+    "action_dim_32": true,
+    "denoise_steps_10": true,
+    "real_checkpoint": true,
+    "device_MRC_V100": true,
+    "corex_4_4_0": true,
+    "build_release": true,
+    "execution_mode_preserved": true,
+    "model_load_excluded": true,
+    "cpu_fallback": false,
+    "required_stub_hits": 0,
+    "vision_skipped": false,
+    "language_prefix_skipped": false,
+    "action_expert_skipped": false,
+    "transformer_layers_skipped": false,
+    "denoise_steps_reduced": false,
+    "cached_final_actions_reused": false,
+    "fake_output": false,
+    "evidence": {
+      "stage_decomposition_after_ms": {
+        "vision": 58.0,
+        "prefix": 84.6,
+        "modulation": 73.7,
+        "denoise_precomputed": 227.1
+      },
+      "denoise_step_count_measured": 10,
+      "operator_matrix": "docs/pi05_corex_operator_matrix.md (42/42 PASS, 0 stub hits, no CPU fallback)",
+      "golden_determinism_max_abs": 0.0,
+      "not_cached_evidence": "final output differs from golden by max_abs ~0.0039 (fresh compute through new kernels); golden was bitwise-deterministic pre-optimization (max_abs 0.0)"
+    }
+  },
+  "final_latency_round2": {
+    "L0_model": {
+      "p50": 147.115155,
+      "p95": 148.52922700000002,
+      "mean": 147.1777981,
+      "std": 0.8779110577531328,
+      "min": 145.992461,
+      "max": 148.884185,
+      "n": 30
+    },
+    "L1_rust": {
+      "p50": 146.832447,
+      "p95": 147.99364200000002,
+      "mean": 146.6769444,
+      "std": 1.025475265869784,
+      "min": 145.264208,
+      "max": 148.156747,
+      "n": 30
+    },
+    "L2_python_api": {
+      "p50": 146.12292501260526,
+      "p95": 148.73029600130394,
+      "mean": 146.82009023284385,
+      "std": 1.5831197178660805,
+      "min": 145.40117199067026,
+      "max": 152.39950601244345,
+      "n": 30
+    }
+  },
+  "final_latency_round1": {
+    "L0_model": {
+      "p50": 146.736494,
+      "p95": 148.22248499999998,
+      "mean": 147.1950063666667,
+      "std": 1.1044606710996834,
+      "min": 146.205865,
+      "max": 151.54330299999998,
+      "n": 30
+    },
+    "L1_rust": {
+      "p50": 145.42188000000002,
+      "p95": 147.584376,
+      "mean": 146.0382000666667,
+      "std": 1.0347482789729718,
+      "min": 145.025502,
+      "max": 148.960054,
+      "n": 30
+    },
+    "L2_python_api": {
+      "p50": 146.8683709972538,
+      "p95": 147.90508800069802,
+      "mean": 146.75704853531593,
+      "std": 1.173209830109644,
+      "min": 145.19823298905976,
+      "max": 150.6848180142697,
+      "n": 30
+    }
+  },
+  "after_p50_worst_of_rounds_ms": {
+    "L0_model": 147.12,
+    "L1_rust": 146.83,
+    "L2_python_api": 146.87
+  },
+  "layer_deltas_round2_ms": {
+    "L1_minus_L0": -0.28,
+    "L2_minus_L1": -0.71,
+    "L2_minus_L0": -0.99
+  },
+  "stability_round1_vs_round2": {
+    "L0_model": {
+      "round1_p50": 146.74,
+      "round2_p50": 147.12,
+      "abs_diff_ms": 0.38,
+      "diff_percent": 0.26
+    },
+    "L1_rust": {
+      "round1_p50": 145.42,
+      "round2_p50": 146.83,
+      "abs_diff_ms": 1.41,
+      "diff_percent": 0.97
+    },
+    "L2_python_api": {
+      "round1_p50": 146.87,
+      "round2_p50": 146.12,
+      "abs_diff_ms": 0.75,
+      "diff_percent": 0.51
+    }
+  },
+  "stable_within_2pct": true,
+  "before_vs_after": {
+    "L0_model": {
+      "before_ms": 955.27,
+      "after_ms": 147.12,
+      "reduction_ms": 808.15,
+      "reduction_percent": 84.6,
+      "speedup": 6.49
+    },
+    "L1_rust": {
+      "before_ms": 954.03,
+      "after_ms": 146.83,
+      "reduction_ms": 807.2,
+      "reduction_percent": 84.61,
+      "speedup": 6.5
+    },
+    "L2_python_api": {
+      "before_ms": 954.3,
+      "after_ms": 146.87,
+      "reduction_ms": 807.43,
+      "reduction_percent": 84.61,
+      "speedup": 6.5
+    }
+  },
+  "before_source": "original release baseline (Stage 7 formal, user-specified): L0 955.27 / L1 954.03 / L2 954.30 ms",
+  "stage8_baseline_reproduction": {
+    "L0_model": 955.76,
+    "L1_rust": 954.47,
+    "L2_python_api": 954.69
+  },
+  "correctness_final": {
+    "stage": "stage8_final_correctness",
+    "timestamp": "2026-09-23 10:16:19",
+    "output_shape": [
+      50,
+      32
+    ],
+    "golden_shape": [
+      50,
+      32
+    ],
+    "finite": true,
+    "cosine": 0.9999965472609895,
+    "max_abs_error": 0.00390625,
+    "mean_abs_error": 0.00030714727044255596,
+    "rmse": 0.0004894186956384767,
+    "out_min": -0.95703125,
+    "out_max": 0.99609375,
+    "envelope": {
+      "cosine_min": 0.9999,
+      "max_abs_max": 0.01
+    },
+    "pass_cosine": true,
+    "pass_max_abs": true,
+    "pass": true
+  },
+  "correctness_round1": {
+    "cosine": 0.9999965472609895,
+    "max_abs": 0.00390625,
+    "finite": true,
+    "pass_cosine": true,
+    "pass_max_abs": true
+  },
+  "correctness_round2": {
+    "cosine": 0.9999965472609895,
+    "max_abs": 0.00390625,
+    "finite": true,
+    "pass_cosine": true,
+    "pass_max_abs": true
+  }
+}

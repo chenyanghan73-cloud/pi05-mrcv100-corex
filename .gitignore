@@ -1,0 +1,50 @@
+# ── model weights: NEVER commit ──────────────────────────────────────────
+*.safetensors
+*.bin
+*.pt
+*.pth
+pi05_model/
+checkpoints/
+models/
+model.safetensors
+
+# ── large binary artifacts ───────────────────────────────────────────────
+*.npy
+*.npz
+*.so
+*.o
+*.a
+*.whl
+
+# ── build outputs ────────────────────────────────────────────────────────
+target/
+build/
+dist/
+__pycache__/
+*.egg-info/
+
+# ── python environments ───────────────────────────────────────────────────
+.venv/
+venv/
+env/.venv/
+
+# ── logs & temp ───────────────────────────────────────────────────────────
+*.log
+/tmp/
+*.tmp
+
+# ── backups ───────────────────────────────────────────────────────────────
+*.bak
+*.stage8.bak
+*.orig
+*.rej
+
+# ── editor / OS ───────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+
+# NOTE: benchmark RESULT JSON/txt files under results/ are intentionally
+# tracked (small, non-binary). *.log is excluded; the .json result files are
+# the machine-readable record of each run.
+!results/**/*.json

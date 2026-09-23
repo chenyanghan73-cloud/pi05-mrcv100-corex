@@ -1,0 +1,115 @@
+{
+  "stage": "stage8_optimization_trials",
+  "decisions": {
+    "H2_cublas_decomposed_mqa": "KEEP",
+    "H3_cublas_batched_mha_vision": "KEEP",
+    "H1_cublasgemmex_algo_sweep": "REVERT (~1.2% end-to-end gain only, requires explicit tactics= path; sources restored from .stage8.bak)"
+  },
+  "baseline_reproduction_phase1": {
+    "timestamp": "2026-09-22 22:51:17",
+    "latency_p50_ms": {
+      "L0_model": 955.76,
+      "L1_rust": 954.47,
+      "L2_python_api": 954.69
+    },
+    "golden_sha256_16": "a7835d873fc65ddd",
+    "golden_deterministic": {
+      "run1_vs_run2_max_abs": 0.0,
+      "run1_vs_run3_max_abs": 0.0
+    }
+  },
+  "trials": [
+    {
+      "tag": "h2_cublas_mqa",
+      "decision": "KEEP",
+      "mode": "short",
+      "latency_p50_ms": {
+        "L0_model": 342.18,
+        "L1_rust": 340.63,
+        "L2_python_api": 340.85
+      },
+      "correctness": {
+        "cosine": 0.9999959348175741,
+        "max_abs": 0.00390625,
+        "finite": true,
+        "pass_cosine": true,
+        "pass_max_abs": true
+      }
+    },
+    {
+      "tag": "h2h3_cublas_attn",
+      "decision": "KEEP (final configuration)",
+      "mode": "short",
+      "latency_p50_ms": {
+        "L0_model": 147.42,
+        "L1_rust": 145.45,
+        "L2_python_api": 147.48
+      },
+      "correctness": {
+        "cosine": 0.9999965472609895,
+        "max_abs": 0.00390625,
+        "finite": true,
+        "pass_cosine": true,
+        "pass_max_abs": true
+      }
+    },
+    {
+      "tag": "h1h2h3_with_tactics",
+      "decision": "REVERT (H1 only; restored from .stage8.bak)",
+      "mode": "short",
+      "tactics": "<PROJECT_ROOT>/results/corex_stage8/trials/h1_algosweep/tactics.json",
+      "latency_p50_ms": {
+        "L0_model": 145.65,
+        "L1_rust": 144.39,
+        "L2_python_api": 144.26
+      },
+      "correctness": {
+        "cosine": 0.9999965472609895,
+        "max_abs": 0.00390625,
+        "finite": true,
+        "pass_cosine": true,
+        "pass_max_abs": true
+      }
+    },
+    {
+      "tag": "final_round1",
+      "decision": "FORMAL",
+      "mode": "formal",
+      "latency_p50_ms": {
+        "L0_model": 146.74,
+        "L1_rust": 145.42,
+        "L2_python_api": 146.87
+      },
+      "correctness": {
+        "cosine": 0.9999965472609895,
+        "max_abs": 0.00390625,
+        "finite": true,
+        "pass_cosine": true,
+        "pass_max_abs": true
+      }
+    },
+    {
+      "tag": "final_round2",
+      "decision": "FORMAL",
+      "mode": "formal",
+      "latency_p50_ms": {
+        "L0_model": 147.12,
+        "L1_rust": 146.83,
+        "L2_python_api": 146.12
+      },
+      "correctness": {
+        "cosine": 0.9999965472609895,
+        "max_abs": 0.00390625,
+        "finite": true,
+        "pass_cosine": true,
+        "pass_max_abs": true
+      }
+    }
+  ],
+  "h1_algosweep": {
+    "keys_autotuned": 20,
+    "algos_per_key": 90,
+    "artifacts": "trials/h1_algosweep/ (tactics.json.unused, tuning_report.json)",
+    "revert_verification": "4 files byte-identical to .stage8.bak: cublas.rs, gemm/bf16.rs, providers/mod.rs, tuning/db.rs"
+  }
+}

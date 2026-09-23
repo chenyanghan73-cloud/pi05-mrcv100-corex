@@ -1,0 +1,22 @@
+{
+  "stage": "native_recovery_correctness",
+  "timestamp": "2026-09-23 11:20:40",
+  "output_shape": [
+    50,
+    32
+  ],
+  "golden_shape": [
+    50,
+    32
+  ],
+  "finite": true,
+  "max_abs_error": 0.0,
+  "mean_abs_error": 0.0,
+  "rmse": 0.0,
+  "cosine": 1.0,
+  "out_min": -0.95703125,
+  "out_max": 0.9921875,
+  "bitwise_identical": true,
+  "target": "bitwise identical to Pre-Stage8 golden (golden captured from the pre-optimization wheel; H2/H3 are performance-only changes)",
+  "pass": true
+}

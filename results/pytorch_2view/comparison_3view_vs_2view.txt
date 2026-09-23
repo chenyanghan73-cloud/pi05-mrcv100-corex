@@ -1,0 +1,61 @@
+PI0.5 PyTorch/LeRobot: 3-view vs 2-view (dummy view removed)
+=============================================================
+Run date (UTC)      : 2026-09-23T09:40:59Z (2-view) vs 2026-09-23T08:38:43Z (3-view)
+Environment (both)  : Docker pi05-runner | PyTorch 2.7.1 (torch.version.cuda=10.2 / CoreX 4.4.0)
+                      lerobot 0.4.4 | transformers 4.53.3 | numpy 1.26.2
+GPU (both)          : MRC-V100-0x19 (capability 7.1)
+Execution path      : Python -> PyTorch (LeRobot PI05Policy, eager attention)
+                      -> CoreX 4.4.0 (cuda 10.2) -> MRC-V100-0x19
+Checkpoint (both)   : /model (dtype field=float32; weights loaded fp32; BF16 via
+                      torch.autocast("cuda", bfloat16) in both runs)
+
+THE ONLY CHANGE BETWEEN THE TWO RUNS
+  3-view run : config loaded as shipped -> empty_cameras=1 ->
+               PI05Config.validate_features() added "observation.images.empty_camera_0" ->
+               _preprocess_images() appended ONE dummy view (-1-padded image, all-zero
+               attention mask) that STILL ran through the SigLIP vision tower.
+  2-view run : config.empty_cameras set 1 -> 0 BEFORE PI05Policy.from_pretrained ->
+               no empty-camera feature added -> no dummy view created.
+               No model code modified; no perf optimizations added.
+  Runtime proof (2-view run, forward-pre-hook on the SigLIP vision tower):
+               3-view run recorded views_through_vision_tower = 3
+               2-view run recorded views_entering_siglip      = 2
+               (tower input shapes [[1,3,224,224],[1,3,224,224]], vision masks all True,
+                dummy views created = 0, config image_features = exactly the 2 real keys)
+
+Held identical across both runs
+  batch 1 | horizon 50 | action_dim internal 32 -> out 7 | denoise steps 10
+  warmup 10 | samples 30 | seed 42 | same fixed task text
+  inputs: pinned numpy default_rng(42), SAME rng consumption order (image, image2, noise)
+  noise: pinned default_rng(42) standard_normal (1,50,32) fp32 via
+         predict_action_chunk(noise=...) native kwarg path (VERIFIED in both runs)
+  single model load excluded from timed region (259.3 s in 2-view run)
+  execution order of modes identical (full_chunk first, then L0)
+
+Latency (ms, n=30; p50 / p95 / mean / std / min / max | peak GPU mem):
+                       3-view                                2-view
+  L0 sample_actions    1368.60 / 1463.42 / 1357.29 / 83.72   1207.60 / 1391.70 / 1231.07 / 78.54
+                       min 1232.58 max 1489.66 | 20.20 GB    min 1140.98 max 1459.74 | 20.19 GB
+  full_chunk           1274.32 / 1392.12 / 1295.10 / 62.26   1244.46 / 1384.21 / 1270.14 / 77.21
+                       min 1218.49 max 1437.88 | 20.22 GB    min 1142.62 max 1445.26 | 20.19 GB
+
+Reduction from removing the dummy view (formula (3view - 2view) / 3view * 100):
+  BF16 L0 p50         : 1368.60 -> 1207.60 ms | -161.00 ms | -11.76 %
+  BF16 full_chunk p50 : 1274.32 -> 1244.46 ms |  -29.86 ms |  -2.34 %
+
+Notes
+ 1. The L0 reduction (11.76 %) is the headline: one extra 224x224 SigLIP forward per
+    chunk step cost ~161 ms p50 on this stack. Removing the dummy view is a pure
+    camera/view-construction fix, not an optimization of the model path.
+ 2. Run-to-run noise is non-trivial (std 62-84 ms; p50 deltas of 3-view full_chunk vs
+    2-view full_chunk partly overlap). The L0 delta (-161.00 ms, ~2x std) is clearly
+    beyond noise; the full_chunk delta (-29.86 ms, < 0.5x std) is within noise.
+ 3. Ordering note: in the 3-view run L0 (1368.60) measured slower than full_chunk
+    (1274.32); in the 2-view run L0 (1207.60) is faster than full_chunk (1244.46),
+    matching the expectation that L0 excludes the image resize + state projection.
+    Both runs used the identical mode order, so this is run variance, not a protocol
+    change.
+ 4. Correctness in the 2-view run: outputs finite; determinism exact
+    (max_abs_diff 0.0 both modes); L0 (1,50,32) vs full_chunk (1,50,7) equal after
+    slicing to the checkpoint action dim.
+ 5. No ApxInf code was run or modified in producing these numbers.

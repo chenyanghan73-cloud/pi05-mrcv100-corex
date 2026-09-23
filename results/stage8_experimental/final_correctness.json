@@ -1,0 +1,26 @@
+{
+  "stage": "stage8_final_correctness",
+  "timestamp": "2026-09-23 10:16:19",
+  "output_shape": [
+    50,
+    32
+  ],
+  "golden_shape": [
+    50,
+    32
+  ],
+  "finite": true,
+  "cosine": 0.9999965472609895,
+  "max_abs_error": 0.00390625,
+  "mean_abs_error": 0.00030714727044255596,
+  "rmse": 0.0004894186956384767,
+  "out_min": -0.95703125,
+  "out_max": 0.99609375,
+  "envelope": {
+    "cosine_min": 0.9999,
+    "max_abs_max": 0.01
+  },
+  "pass_cosine": true,
+  "pass_max_abs": true,
+  "pass": true
+}

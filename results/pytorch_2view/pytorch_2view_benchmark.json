@@ -1,0 +1,373 @@
+{
+  "schema": "pytorch.pi05.2view.bench.v1",
+  "run_utc": "2026-09-23T09:40:59Z",
+  "stack": "Python->PyTorch (LeRobot PI05Policy, eager attention)->CoreX 4.4.0 (cuda 10.2)->MRC-V100-0x19",
+  "versions": {
+    "torch": "2.7.1",
+    "torch_cuda": "10.2",
+    "lerobot": "0.4.4",
+    "transformers": "4.53.3",
+    "numpy": "1.26.2"
+  },
+  "device": {
+    "name": "MRC-V100-0x19",
+    "capability": [
+      7,
+      1
+    ],
+    "param_device": "cuda:0"
+  },
+  "view_fix": {
+    "change": "config.empty_cameras: 1 -> 0 (before PI05Policy.from_pretrained)",
+    "empty_cameras_before": 1,
+    "empty_cameras_after": 0,
+    "dropped_feature_keys": [],
+    "note": "prevents validate_features() from adding an empty-camera feature; _preprocess_images then creates no dummy view; no model code changed"
+  },
+  "two_view_validation": {
+    "real_camera_views": 2,
+    "dummy_views_created": 0,
+    "views_entering_siglip": 2,
+    "tower_input_shapes": [
+      [
+        1,
+        3,
+        224,
+        224
+      ],
+      [
+        1,
+        3,
+        224,
+        224
+      ]
+    ],
+    "image_shapes": [
+      [
+        1,
+        3,
+        224,
+        224
+      ],
+      [
+        1,
+        3,
+        224,
+        224
+      ]
+    ],
+    "vision_masks": [
+      [
+        true
+      ],
+      [
+        true
+      ]
+    ],
+    "config_image_features": [
+      "observation.images.image",
+      "observation.images.image2"
+    ],
+    "empty_cameras": 0,
+    "gpu": "MRC-V100-0x19",
+    "cpu_fallback": "NO",
+    "val_output_shape": [
+      1,
+      50,
+      7
+    ]
+  },
+  "benchmark": {
+    "boundary_primary": "images pre-resized outside the timed region -> sample_actions -> (B,H,32)  [ApxInf-L0-aligned]",
+    "boundary_additional": "preprocessor output -> predict_action_chunk -> (B,H,7)",
+    "batch": 1,
+    "H": 50,
+    "action_dim_internal": 32,
+    "action_dim_out": 7,
+    "denoise_steps": 10,
+    "views_through_vision_tower": 2,
+    "real_views": 2,
+    "dummy_views": 0,
+    "views_info": [
+      {
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ],
+        "mask": [
+          true
+        ]
+      },
+      {
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ],
+        "mask": [
+          true
+        ]
+      }
+    ],
+    "empty_cameras_config": 0,
+    "image_input_hw": [
+      256,
+      256
+    ],
+    "image_model_hw": [
+      224,
+      224
+    ],
+    "warmup": 10,
+    "samples": 30,
+    "seed": 42,
+    "task_text": "pick up the red mug and place it on the plate",
+    "noise": "pinned numpy default_rng(42) standard_normal (1, 50, 32) fp32",
+    "noise_path": "predict_action_chunk(noise=...) kwarg",
+    "noise_sum": -66.03,
+    "img_sums": [
+      -233.28,
+      80.6
+    ],
+    "p50_formula": "sorted[int(0.5*(n-1))]",
+    "checkpoint_dtype_field": "float32",
+    "precision": "BF16 via torch.autocast('cuda', bfloat16) on fp32 weights"
+  },
+  "path_check": {
+    "framework": "PyTorch 2.7.1 (torch.version.cuda=10.2)",
+    "lerobot": "YES (0.4.4, PI05Policy.predict_action_chunk)",
+    "actual_gpu": "MRC-V100-0x19 (capability 7,1)",
+    "param_device": "cuda:0",
+    "input_devices": [
+      "cuda:0"
+    ],
+    "output_device": "cuda:0",
+    "corex_runtime": "/usr/local/corex-4.4.0 present (CoreX 4.4.0)",
+    "precision_primary": "BF16 via torch.autocast('cuda', bfloat16) on fp32 weights",
+    "precision_note": "fp32 / native-bf16 NOT run this round (protocol: single fair BF16 result)",
+    "views": "2 real + 0 dummy; 2 SigLIP tower calls per forward (was 3 in the previous run)",
+    "cpu_fallback": "NO",
+    "attention_implementation": "eager (forced by sample_actions)",
+    "torch_compile": "NO (config compile_model=false)"
+  },
+  "dtypes_after_load": {
+    "vlm_q_proj": "torch.float32",
+    "vlm_mlp": "torch.float32",
+    "expert_q_proj": "torch.float32",
+    "vision_patch_embed": "torch.float32",
+    "vision_q_proj": "torch.float32",
+    "fm_head_action_in_proj": "torch.float32"
+  },
+  "modes_ms": {
+    "bf16_autocast_full_chunk": {
+      "stats": {
+        "p50_ms": 1244.46,
+        "p95_ms": 1384.21,
+        "mean_ms": 1270.14,
+        "std_ms": 77.21,
+        "min_ms": 1142.62,
+        "max_ms": 1445.26,
+        "n": 30
+      },
+      "output": {
+        "shape": [
+          1,
+          50,
+          7
+        ],
+        "finite": true,
+        "min": -1.00757,
+        "max": 0.27038,
+        "device": "cuda:0",
+        "dtype": "torch.float32",
+        "first_action": [
+          -0.37034,
+          0.17679,
+          -0.16651,
+          -0.00349,
+          -0.31879,
+          0.01051,
+          -0.73297
+        ]
+      },
+      "peak_gpu_mem_gb": 20.19,
+      "times_ms": [
+        1221.27,
+        1244.57,
+        1380.74,
+        1445.26,
+        1384.21,
+        1317.9,
+        1221.67,
+        1142.62,
+        1179.98,
+        1204.72,
+        1184.35,
+        1267.77,
+        1251.98,
+        1182.01,
+        1252.08,
+        1356.04,
+        1308.83,
+        1297.59,
+        1184.5,
+        1187.21,
+        1240.29,
+        1221.28,
+        1244.46,
+        1240.47,
+        1235.33,
+        1241.83,
+        1367.03,
+        1402.72,
+        1371.33,
+        1324.17
+      ]
+    },
+    "bf16_autocast_l0_sample_actions": {
+      "stats": {
+        "p50_ms": 1207.6,
+        "p95_ms": 1391.7,
+        "mean_ms": 1231.07,
+        "std_ms": 78.54,
+        "min_ms": 1140.98,
+        "max_ms": 1459.74,
+        "n": 30
+      },
+      "output": {
+        "shape": [
+          1,
+          50,
+          32
+        ],
+        "finite": true,
+        "min": -1.00757,
+        "max": 0.27038,
+        "device": "cuda:0",
+        "dtype": "torch.float32",
+        "first_action": [
+          -0.37034,
+          0.17679,
+          -0.16651,
+          -0.00349,
+          -0.31879,
+          0.01051,
+          -0.73297,
+          0.01391,
+          0.0504,
+          -0.00407,
+          -0.06477,
+          -0.01497,
+          0.07954,
+          0.14902,
+          -0.1057,
+          0.11723,
+          -0.01742,
+          0.0137,
+          0.12419,
+          -0.03727,
+          -0.01784,
+          -0.03848,
+          -0.00198,
+          0.03637,
+          -0.04303,
+          0.1049,
+          -0.05348,
+          0.03209,
+          0.00295,
+          0.09077,
+          -0.04612,
+          0.04678
+        ]
+      },
+      "peak_gpu_mem_gb": 20.19,
+      "times_ms": [
+        1391.7,
+        1271.65,
+        1211.7,
+        1251.45,
+        1223.44,
+        1241.36,
+        1223.25,
+        1216.01,
+        1289.12,
+        1404.66,
+        1459.74,
+        1300.07,
+        1191.52,
+        1155.84,
+        1140.98,
+        1185.8,
+        1183.75,
+        1166.59,
+        1195.28,
+        1158.03,
+        1195.96,
+        1293.79,
+        1318.72,
+        1218.36,
+        1207.6,
+        1150.55,
+        1158.25,
+        1198.44,
+        1158.24,
+        1170.12
+      ]
+    }
+  },
+  "determinism": {
+    "bf16_autocast_full_chunk": {
+      "exact": true,
+      "max_abs_diff": 0.0
+    },
+    "bf16_autocast_l0_sample_actions": {
+      "exact": true,
+      "max_abs_diff": 0.0
+    }
+  },
+  "consistency_l0_vs_full_chunk": {
+    "l0_shape": [
+      1,
+      50,
+      32
+    ],
+    "full_chunk_shape": [
+      1,
+      50,
+      7
+    ],
+    "equal_after_slice": true
+  },
+  "load_seconds_excluded": 259.3,
+  "prev_3view_reference": {
+    "bf16_l0_p50_ms": 1368.6,
+    "bf16_full_chunk_p50_ms": 1274.32,
+    "views_through_vision_tower": 3,
+    "composition": "2 real + 1 dummy (empty_cameras=1); dummy still ran through SigLIP"
+  },
+  "apxinf_baseline": {
+    "name": "ApxInf native (fixed baseline, no re-run)",
+    "l0_p50_ms": 955.26,
+    "precision": "bf16",
+    "views": 2
+  },
+  "comparison": {
+    "formula_3view_to_2view": "(1368.6 - p50_2view) / 1368.6 * 100",
+    "formula_vs_apxinf": "(p50_2view - 955.26) / p50_2view * 100",
+    "pytorch_2view_l0_p50_ms": 1207.6,
+    "pytorch_2view_full_chunk_p50_ms": 1244.46,
+    "prev_pytorch_3view_l0_p50_ms": 1368.6,
+    "prev_pytorch_3view_full_chunk_p50_ms": 1274.32,
+    "l0_reduction_vs_3view_ms": 161.0,
+    "l0_reduction_vs_3view_pct": 11.76,
+    "full_chunk_reduction_vs_3view_ms": 29.86,
+    "full_chunk_reduction_vs_3view_pct": 2.34,
+    "apxinf_l0_p50_ms": 955.26,
+    "apxinf_abs_diff_ms": 252.34,
+    "pytorch_over_apxinf_ratio": 1.264,
+    "apxinf_reduction_pct": 20.9
+  }
+}

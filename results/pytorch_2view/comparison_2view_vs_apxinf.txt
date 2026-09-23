@@ -1,0 +1,73 @@
+PI0.5 PyTorch/LeRobot 2-VIEW inference vs ApxInf native baseline (fair comparison)
+==================================================================================
+Run date (UTC)      : 2026-09-23T09:40:59Z
+Environment         : Docker pi05-runner | PyTorch 2.7.1 (torch.version.cuda=10.2 / CoreX 4.4.0)
+                      lerobot 0.4.4 | transformers 4.53.3 | numpy 1.26.2
+GPU                 : MRC-V100-0x19 (capability 7.1)
+Execution path      : Python -> PyTorch (LeRobot PI05Policy, eager attention)
+                      -> CoreX 4.4.0 (cuda 10.2) -> MRC-V100-0x19
+Path check          : params cuda:0 | inputs cuda:0 | output cuda:0 | CPU fallback: NO
+                      attention: eager (forced by sample_actions) | torch.compile: NO
+Checkpoint          : /model (dtype field=float32; fp32 weights + BF16 autocast)
+
+View conditions     : 2 real cameras (observation.images.image, observation.images.image2)
+                      0 dummy views (config.empty_cameras 1 -> 0 before from_pretrained;
+                      previous 3-view condition fixed). Runtime-verified via SigLIP tower
+                      forward-pre-hook: exactly 2 tower calls of (1,3,224,224) per
+                      predict_action_chunk; vision masks all True. NOW MATCHES the ApxInf
+                      baseline condition (views = 2).
+
+Benchmark config    : PRIMARY boundary = images pre-resized outside timed region ->
+                      sample_actions -> (1,50,32)  [ApxInf-L0-aligned]
+                      ADDITIONAL boundary = preprocessor output -> predict_action_chunk
+                      -> (1,50,7)
+                      batch 1 | horizon 50 | action_dim internal 32 -> out 7 | denoise 10
+                      warmup 10 | samples 30 | seed 42 | task text fixed
+                      noise = pinned numpy default_rng(42) standard_normal (1,50,32) fp32,
+                      passed via predict_action_chunk(noise=...) -- native kwarg path VERIFIED
+Precision           : BF16 via torch.autocast("cuda", bfloat16) on fp32 weights
+                      (fp32 / native-bf16 NOT run this round: single fair BF16 comparison)
+
+Latency (ms, n=30; p50 / p95 / mean / std / min / max | peak GPU mem):
+  bf16_autocast_l0_sample_actions (PRIMARY): 1207.60 / 1391.70 / 1231.07 / 78.54 /
+                                            1140.98 / 1459.74 | 20.19 GB
+  bf16_autocast_full_chunk (ADDITIONAL)    : 1244.46 / 1384.21 / 1270.14 / 77.21 /
+                                            1142.62 / 1445.26 | 20.19 GB
+
+Output checks       : L0 (1,50,32) and full_chunk (1,50,7) both finite
+                      (L0 min -1.00757 max 0.27038); determinism exact (max_abs_diff 0.0
+                      both modes); L0 vs full_chunk equal after slicing to action dim 7.
+
+ApxInf native baseline (fixed recorded value, BF16, views=2, L0 = precomputed patches
+-> actions; NOT re-run in this task):
+  p50 = 955.26 ms
+
+Comparison -- formula (PyTorch_p50 - 955.26) / PyTorch_p50 * 100:
+  bf16_autocast_l0_sample_actions (PRIMARY): PyTorch 1207.60 ms | diff +252.34 ms
+                                      ApxInf faster by 20.90% (PyTorch = 1.264x ApxInf latency)
+  bf16_autocast_full_chunk (ADDITIONAL)    : PyTorch 1244.46 ms | diff +289.20 ms
+                                      ApxInf faster by 23.24% (PyTorch = 1.303x ApxInf latency)
+
+Progression (same stack, same conditions except views):
+  PyTorch 3-view L0 1368.60 ms  ->  PyTorch 2-view L0 1207.60 ms  (-11.76%)
+  vs ApxInf 955.26 ms: gap narrowed from 30.20% (3-view) to 20.90% (2-view);
+  ApxInf remains faster under matched view conditions.
+
+Caveats / disclosures:
+ 1. This is a runtime latency comparison under matched conditions (same GPU, CoreX
+    4.4.0, BF16, batch 1, views 2, H 50, denoise 10, same real checkpoint). It does
+    NOT claim anything about algorithmic quality of either runtime's implementation.
+ 2. Boundary alignment: ApxInf L0 = precomputed patches -> actions. The PyTorch
+    PRIMARY L0 mode mirrors this (image views pre-resized/precomputed on GPU outside
+    the timed region -> sample_actions). The ADDITIONAL full_chunk mode includes the
+    in-call resize and is reported for completeness.
+ 3. Run-to-run noise: std ~78 ms per mode (n=30). The ApxInf gap (252.34 ms) is
+    ~3.2x std -- beyond noise. Do not overstate sub-1% differences (none here).
+ 4. The 3-view -> 2-view change is a camera/view-construction fix only (empty_cameras
+    1 -> 0 before from_pretrained); no model code, kernels, attention implementation,
+    or precision tricks were changed on the PyTorch side, and no ApxInf code was run
+    or modified in this round.
+ 5. Historical context: the earlier README anomaly (bf16 AMP slower than fp32) did not
+    reproduce in the previous round and is not re-tested here (fp32 not run this round).
+ 6. No ApxInf runs were performed in this task; 955.26 ms is the fixed recorded
+    baseline from the earlier fixed-ApxInf round.

@@ -1,0 +1,81 @@
+PI0.5 | PyTorch/LeRobot L0/L1/L2 vs ApxInf (2-view, BF16, MRC-V100, CoreX 4.4.0)
+==============================================================================
+source JSON : results/pytorch_pi05_native_2view/pytorch_l012_benchmark.json (md5 a2022acb4fe1450e9535eadc124467c4)
+source log  : results/pytorch_pi05_native_2view/pytorch_l012_benchmark.log (md5 b65aab342cc438429acf0d345167d9dd)
+run         : container pi05-runner, log /tmp/pi05_l012_run_1790161578.log, BENCH_OK
+workload    : 2 real views (empty_cameras=0), 224x224, H=50, internal dim 32,
+              denoise 10, BF16 autocast, batch 1, seed 42, fixed input+noise,
+              warmup 10, samples 30, model load excluded, no CPU fallback
+layers      : L0_model=PI05Pytorch.sample_actions | L1_policy=PI05Policy.predict_action_chunk
+              L2_python_api=LeRobot preprocessor -> predict_action_chunk -> per-timestep postprocessor
+ApxInf      : recorded three-layer reference (L0 955.26 / L1_rust 954.24 / L2 954.78 ms), NOT re-run
+
+================================================================================
+                     PYTORCH vs APXINF
+================================================================================
+
+layer             PyTorch/LeRobot      ApxInf/Rust       difference
+L0_model             1224.52 ms         955.26 ms         +269.26 ms
+L1 wrapper           1199.26 ms         954.24 ms         +245.02 ms
+L2_python_api        1253.34 ms         954.78 ms         +298.56 ms
+
+NOTE: PyTorch L1_policy != ApxInf L1_rust. Both are wrapper-level boundaries
+of their own runtime, but the internal implementations differ, so L1 is a
+wrapper-level latency reference only. The primary fair comparison is L0_model.
+
+full per-layer statistics (p50 / p95 / mean / std / min / max, ms):
+
+layer                p50       p95      mean      std       min       max
+L0_model         1224.52   1442.34   1284.66    97.71   1155.81   1492.44
+L1_policy        1199.26   1348.16   1227.70    60.32   1165.63   1374.44
+L2_python_api    1253.34   1373.81   1275.19    60.39   1207.54   1374.92
+
+L1-L0: -25.26 ms   [measurement noise / statistically indistinguishable]
+L2-L1: +54.08 ms   [within run-to-run noise band]
+L2-L0: +28.82 ms   [within run-to-run noise band]
+
+correctness: all layers finite; determinism exact (max_abs_diff 0.0 at every layer);
+L0[..., :7] vs L1 max_abs_diff = 0.0 (identical model work);
+L0 [1,50,32] internal action representation; L1/L2 [1,50,7] physical action;
+L2 = unnormalized(L1) per timestep, returned on CPU.
+
+======================================================================
+PYTORCH / LEROBOT L0-L1-L2 FINAL RESULT
+======================================================================
+
+layer                p50       p95      mean      std       min       max
+L0_model         1224.52   1442.34   1284.66    97.71   1155.81   1492.44
+L1_policy        1199.26   1348.16   1227.70    60.32   1165.63   1374.44
+L2_python_api    1253.34   1373.81   1275.19    60.39   1207.54   1374.92
+
+L1-L0: -25.26 ms
+L2-L1: +54.08 ms
+L2-L0: +28.82 ms
+
+----------------------------------------------------------------------
+ApxInf reference
+----------------------------------------------------------------------
+
+L0_model:         955.26 ms
+L1_rust:          954.24 ms
+L2_python_api:    954.78 ms
+
+----------------------------------------------------------------------
+PRIMARY FAIR COMPARISON
+----------------------------------------------------------------------
+
+PyTorch L0:
+1224.52 ms
+
+ApxInf L0:
+955.26 ms
+
+Difference:
+269.26 ms
+
+ApxInf latency reduction:
+21.99 %
+
+FINAL STATUS:
+PYTORCH L0/L1/L2 VERIFIED
+======================================================================

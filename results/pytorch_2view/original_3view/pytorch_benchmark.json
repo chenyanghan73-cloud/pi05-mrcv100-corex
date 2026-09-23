@@ -1,0 +1,384 @@
+{
+  "schema": "pytorch.pi05.native.bench.v1",
+  "run_utc": "2026-09-23T08:38:43Z",
+  "stack": "Python->PyTorch (LeRobot PI05Policy, eager attention)->CoreX 4.4.0 (cuda 10.2)->MRC-V100-0x19",
+  "versions": {
+    "torch": "2.7.1",
+    "torch_cuda": "10.2",
+    "lerobot": "0.4.4",
+    "transformers": "4.53.3",
+    "numpy": "1.26.2"
+  },
+  "device": {
+    "name": "MRC-V100-0x19",
+    "capability": [
+      7,
+      1
+    ],
+    "param_device": "cuda:0"
+  },
+  "benchmark": {
+    "boundary": "inputs ready (preprocessor output on GPU) -> predict_action_chunk -> (B,H,action_dim_out)",
+    "batch": 1,
+    "H": 50,
+    "action_dim_internal": 32,
+    "action_dim_out": 7,
+    "denoise_steps": 10,
+    "views_through_vision_tower": 3,
+    "views_info": [
+      {
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ],
+        "mask_all": true
+      },
+      {
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ],
+        "mask_all": true
+      },
+      {
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ],
+        "mask_all": false
+      }
+    ],
+    "empty_cameras_config": 1,
+    "image_input_hw": [
+      256,
+      256
+    ],
+    "image_model_hw": [
+      224,
+      224
+    ],
+    "warmup": 10,
+    "samples": 30,
+    "seed": 42,
+    "task_text": "pick up the red mug and place it on the plate",
+    "noise": "pinned numpy default_rng(42) standard_normal (1, 50, 32) fp32",
+    "noise_path": "predict_action_chunk(noise=...) kwarg",
+    "p50_formula": "sorted[int(0.5*(n-1))]",
+    "checkpoint_dtype_field": "float32"
+  },
+  "path_check": {
+    "framework": "PyTorch 2.7.1 (torch.version.cuda=10.2)",
+    "lerobot": "YES (0.4.4, PI05Policy.predict_action_chunk)",
+    "actual_gpu": "MRC-V100-0x19 (capability 7,1)",
+    "param_device": "cuda:0",
+    "input_devices": [
+      "cuda:0"
+    ],
+    "output_device": "cuda:0",
+    "corex_runtime": "/usr/local/corex-4.4.0 present",
+    "precision_primary": "BF16 via torch.autocast('cuda', bfloat16) on fp32 weights",
+    "precision_reference": "fp32 (checkpoint dtype field)",
+    "cpu_fallback": "NO",
+    "attention_implementation": "eager (forced by sample_actions)",
+    "torch_compile": "NO (config compile_model=false)"
+  },
+  "dtypes_after_load": {
+    "vlm_q_proj": "torch.float32",
+    "vlm_mlp": "torch.float32",
+    "expert_q_proj": "torch.float32",
+    "vision_patch_embed": "torch.float32",
+    "vision_q_proj": "torch.float32",
+    "fm_head_action_in_proj": "torch.float32"
+  },
+  "modes_ms": {
+    "fp32_full_chunk": {
+      "stats": {
+        "p50_ms": 1350.8,
+        "p95_ms": 1479.56,
+        "mean_ms": 1346.32,
+        "std_ms": 85.49,
+        "min_ms": 1231.09,
+        "max_ms": 1491.69,
+        "n": 30
+      },
+      "output": {
+        "shape": [
+          1,
+          50,
+          7
+        ],
+        "finite": true,
+        "min": -1.00816,
+        "max": 0.26816,
+        "device": "cuda:0",
+        "dtype": "torch.float32",
+        "first_action": [
+          -0.3701,
+          0.17517,
+          -0.16596,
+          -0.00488,
+          -0.31481,
+          0.01043,
+          -0.73162
+        ]
+      },
+      "peak_gpu_mem_gb": 14.78,
+      "times_ms": [
+        1445.27,
+        1389.75,
+        1373.91,
+        1420.6,
+        1444.32,
+        1484.92,
+        1479.56,
+        1457.11,
+        1491.69,
+        1403.08,
+        1431.27,
+        1422.83,
+        1252.47,
+        1314.21,
+        1231.13,
+        1249.19,
+        1274.06,
+        1356.11,
+        1370.63,
+        1310.16,
+        1266.91,
+        1253.5,
+        1269.21,
+        1259.46,
+        1272.88,
+        1241.31,
+        1231.09,
+        1266.93,
+        1350.8,
+        1375.23
+      ]
+    },
+    "bf16_autocast_full_chunk": {
+      "stats": {
+        "p50_ms": 1274.32,
+        "p95_ms": 1392.12,
+        "mean_ms": 1295.1,
+        "std_ms": 62.26,
+        "min_ms": 1218.49,
+        "max_ms": 1437.88,
+        "n": 30
+      },
+      "output": {
+        "shape": [
+          1,
+          50,
+          7
+        ],
+        "finite": true,
+        "min": -1.00659,
+        "max": 0.27032,
+        "device": "cuda:0",
+        "dtype": "torch.float32",
+        "first_action": [
+          -0.3708,
+          0.17699,
+          -0.16675,
+          -0.00324,
+          -0.31848,
+          0.011,
+          -0.73248
+        ]
+      },
+      "peak_gpu_mem_gb": 20.22,
+      "times_ms": [
+        1262.52,
+        1218.49,
+        1232.99,
+        1277.29,
+        1225.65,
+        1253.14,
+        1233.36,
+        1244.9,
+        1411.73,
+        1337.48,
+        1318.67,
+        1274.32,
+        1282.22,
+        1298.1,
+        1245.16,
+        1224.62,
+        1264.52,
+        1244.13,
+        1269.93,
+        1388.95,
+        1360.74,
+        1382.08,
+        1235.23,
+        1238.65,
+        1274.76,
+        1343.47,
+        1437.88,
+        1392.12,
+        1345.3,
+        1334.56
+      ],
+      "max_abs_diff_vs_fp32": 0.00448
+    },
+    "bf16_autocast_l0_sample_actions": {
+      "stats": {
+        "p50_ms": 1368.6,
+        "p95_ms": 1463.42,
+        "mean_ms": 1357.29,
+        "std_ms": 83.72,
+        "min_ms": 1232.58,
+        "max_ms": 1489.66,
+        "n": 30
+      },
+      "output": {
+        "shape": [
+          1,
+          50,
+          32
+        ],
+        "finite": true,
+        "min": -1.00659,
+        "max": 0.27032,
+        "device": "cuda:0",
+        "dtype": "torch.float32",
+        "first_action": [
+          -0.3708,
+          0.17699,
+          -0.16675,
+          -0.00324,
+          -0.31848,
+          0.011,
+          -0.73248,
+          0.01415,
+          0.05101,
+          -0.00385,
+          -0.06477,
+          -0.01515,
+          0.07954,
+          0.14902,
+          -0.10594,
+          0.11747,
+          -0.01729,
+          0.01392,
+          0.12419,
+          -0.03715,
+          -0.01774,
+          -0.03909,
+          -0.00191,
+          0.03637,
+          -0.04303,
+          0.10466,
+          -0.05372,
+          0.03209,
+          0.003,
+          0.09052,
+          -0.04612,
+          0.04684
+        ]
+      },
+      "peak_gpu_mem_gb": 20.2,
+      "times_ms": [
+        1463.42,
+        1447.35,
+        1403.98,
+        1489.66,
+        1432.87,
+        1397.63,
+        1360.82,
+        1368.6,
+        1436.8,
+        1323.19,
+        1445.5,
+        1433.04,
+        1470.49,
+        1445.53,
+        1235.99,
+        1259.07,
+        1270.34,
+        1241.5,
+        1265.25,
+        1272.28,
+        1324.88,
+        1392.39,
+        1393.75,
+        1422.94,
+        1423.34,
+        1265.95,
+        1256.06,
+        1269.2,
+        1232.58,
+        1274.36
+      ]
+    }
+  },
+  "native_bf16_probe": {
+    "method": "policy.model.paligemma_with_expert.to_bfloat16_for_selected_params('bfloat16')",
+    "equivalent_to": "loading with config dtype='bfloat16' (PI05Pytorch precision=config.dtype)",
+    "dtypes_after": {
+      "vlm_q_proj": "torch.bfloat16",
+      "vlm_mlp": "torch.bfloat16",
+      "expert_q_proj": "torch.bfloat16",
+      "vision_patch_embed": "torch.float32",
+      "vision_q_proj": "torch.bfloat16",
+      "fm_head_action_in_proj": "torch.float32"
+    },
+    "works": true,
+    "error": null,
+    "output_shape": [
+      1,
+      50,
+      7
+    ],
+    "finite": true,
+    "informal_p50_ms_n10": 1164.76
+  },
+  "determinism": {
+    "fp32": {
+      "exact": true,
+      "max_abs_diff": 0.0
+    },
+    "bf16_autocast": {
+      "exact": true,
+      "max_abs_diff": 0.0
+    }
+  },
+  "load_seconds_excluded": 255.2,
+  "apxinf_baseline": {
+    "name": "ApxInf native (fixed baseline, no re-run)",
+    "l0_p50_ms": 955.26,
+    "precision": "bf16"
+  },
+  "comparison": {
+    "formula": "(PyTorch_p50 - 955.26) / PyTorch_p50 * 100",
+    "boundary_note": "ApxInf L0 = precomputed patches -> actions; PyTorch full_chunk = preprocessed inputs -> (1,50,7) (adds a ~1-3 ms resize inside the API call); l0_sample_actions is the stricter L0-aligned boundary",
+    "bf16_autocast_full_chunk": {
+      "pytorch_p50_ms": 1274.32,
+      "apxinf_l0_p50_ms": 955.26,
+      "diff_ms": 319.06,
+      "ratio_pytorch_over_apxinf": 1.334,
+      "apxinf_faster_pct": 25.04
+    },
+    "bf16_autocast_l0_sample_actions": {
+      "pytorch_p50_ms": 1368.6,
+      "apxinf_l0_p50_ms": 955.26,
+      "diff_ms": 413.34,
+      "ratio_pytorch_over_apxinf": 1.433,
+      "apxinf_faster_pct": 30.2
+    },
+    "fp32_full_chunk": {
+      "pytorch_p50_ms": 1350.8,
+      "apxinf_l0_p50_ms": 955.26,
+      "diff_ms": 395.54,
+      "ratio_pytorch_over_apxinf": 1.414,
+      "apxinf_faster_pct": 29.28
+    }
+  }
+}

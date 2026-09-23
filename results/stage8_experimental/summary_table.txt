@@ -1,0 +1,13 @@
+layer              stage7      base    round1    round2  speedup
+----------------------------------------------------------------
+L0_model           955.00    955.76    146.74    147.12    6.51x
+L1_rust            954.23    954.47    145.42    146.83    6.53x
+L2_python_api      954.41    954.69    146.87    146.12    6.52x
+
+p95 baseline vs rounds:
+L0_model           957.04    148.22    148.53
+L1_rust            956.62    147.58    147.99
+L2_python_api      956.93    147.91    148.73
+
+correctness r1: {'cosine': 0.9999965472609895, 'max_abs': 0.00390625, 'finite': True, 'pass_cosine': True, 'pass_max_abs': True}
+correctness r2: {'cosine': 0.9999965472609895, 'max_abs': 0.00390625, 'finite': True, 'pass_cosine': True, 'pass_max_abs': True}

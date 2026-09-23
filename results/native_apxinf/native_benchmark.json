@@ -1,0 +1,91 @@
+{
+  "stage": "official_native_unoptimized_benchmark",
+  "timestamp": "2026-09-23 11:29:14",
+  "code_state": {
+    "pre_stage8_runtime_restored": true,
+    "h2_removed": true,
+    "h3_removed": true,
+    "stage8_runtime_tuning_remaining": false,
+    "corex_compatibility_only": true
+  },
+  "system": {
+    "gpu": "MRC-V100",
+    "corex": "4.4.0",
+    "build": "release",
+    "precision": "BF16",
+    "batch": 1,
+    "views": 2,
+    "image": "224x224",
+    "action_horizon": 50,
+    "action_dim": 32,
+    "denoise_steps": 10
+  },
+  "benchmark": {
+    "warmup": 10,
+    "samples": 30,
+    "fixed_input": true,
+    "fixed_noise": true,
+    "model_load_excluded": true,
+    "model_load_seconds": 285.41035652160645
+  },
+  "execution": {
+    "policy": "PreferGraph",
+    "actual_mode": "GRAPH REPLAY",
+    "eager_fallback_message_present": false
+  },
+  "integrity": {
+    "real_checkpoint": true,
+    "vision_executed": true,
+    "language_prefix_executed": true,
+    "action_expert_executed": true,
+    "transformer_skipped": false,
+    "denoise_steps": 10,
+    "cached_final_actions": false,
+    "cpu_fallback": false,
+    "required_stub_hits": 0,
+    "actual_device": "cuda:0",
+    "output_shape": [
+      50,
+      32
+    ],
+    "finite": true
+  },
+  "latency_ms": {
+    "L0_model": {
+      "p50": 955.35887,
+      "p95": 957.885731,
+      "mean": 955.9300812333333,
+      "std": 1.0267057754228164,
+      "min": 954.9169790000001,
+      "max": 958.32667,
+      "n": 30
+    },
+    "L1_rust": {
+      "p50": 954.374521,
+      "p95": 956.946806,
+      "mean": 954.9538871666666,
+      "std": 1.1879117087173703,
+      "min": 953.732208,
+      "max": 958.479008,
+      "n": 30
+    },
+    "L2_python_api": {
+      "p50": 955.6910999817774,
+      "p95": 956.8118400056846,
+      "mean": 955.5825236680297,
+      "std": 0.9507099895899624,
+      "min": 954.0537440043408,
+      "max": 957.3611610103399,
+      "n": 30
+    }
+  },
+  "deltas_ms": {
+    "L1-L0": -0.9843490000000656,
+    "L2-L1": 1.3165789817774112,
+    "L2-L0": 0.33222998177734553
+  },
+  "correctness_crosscheck": {
+    "max_abs_vs_golden": 0.0,
+    "cosine_vs_golden": 1.0
+  }
+}

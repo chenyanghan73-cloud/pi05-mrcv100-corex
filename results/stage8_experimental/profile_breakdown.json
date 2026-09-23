@@ -1,0 +1,119 @@
+{
+  "stage": "stage8_profile_breakdown",
+  "before": {
+    "source": "profiles/phase2_profile.json (pre-optimization wheel)",
+    "eager_infer_p50_ms": 1224.9,
+    "graph_replay_p50_ms": 954.1,
+    "graph_state": "captured",
+    "stages_eager_p50_ms": {
+      "denoise_precomputed": 547.0,
+      "denoise_steps_inline_sum": 609.4,
+      "embed_prefix": 0.2,
+      "modulation": 58.1,
+      "prefix": 360.9,
+      "stage_sum": 1811.6,
+      "vision": 251.7
+    },
+    "kernel_ab_static_ms": {
+      "denoise": 1.95,
+      "prefix": 16.391,
+      "vision_mha": 7.495
+    },
+    "denoise_step_count_measured": 10,
+    "conclusion": "GEMMs ~90 ms total; serial static attention kernels dominated (~75-80% of graph time)"
+  },
+  "after": {
+    "source": "profiles/final_profile.json + profiles/h2h3_attn_ab.json (final wheel)",
+    "eager_infer_p50_ms": 409.3,
+    "graph_replay_p50_ms": 145.9,
+    "graph_update_replay_p50_ms": 146.3,
+    "stages_eager_p50_ms": {
+      "denoise_precomputed": 227.1,
+      "denoise_steps_inline_sum": 265.7,
+      "embed_prefix": 0.2,
+      "modulation": 73.7,
+      "prefix": 84.6,
+      "stage_sum": 727.0,
+      "vision": 58.0
+    },
+    "kernel_ab_cublas_ms": {
+      "denoise": 0.125,
+      "prefix": 0.331,
+      "vision_mha": 0.254
+    },
+    "kernel_speedups": {
+      "denoise": 15.6,
+      "prefix": 49.5,
+      "vision_mha": 29.5
+    },
+    "eager_vs_graph_bitwise": {
+      "cosine": 1.0,
+      "max_abs": 0.0
+    }
+  },
+  "kernel_level_ab": {
+    "denoise": {
+      "cross_path": {
+        "cosine": 0.9999966429141768,
+        "max_abs": 1.52587890625e-05
+      },
+      "cublas_ms": 0.125314,
+      "shape": {
+        "head_dim": 256,
+        "heads": 8,
+        "key_tokens": 762,
+        "query_tokens": 50
+      },
+      "speedup": 15.557886588888708,
+      "static_ms": 1.9496209999999998
+    },
+    "prefix": {
+      "cross_path": {
+        "cosine": 0.9999965852018967,
+        "max_abs": 1.52587890625e-05
+      },
+      "cublas_ms": 0.331253,
+      "shape": {
+        "head_dim": 256,
+        "heads": 8,
+        "key_tokens": 712,
+        "query_tokens": 712
+      },
+      "speedup": 49.48301449345364,
+      "static_ms": 16.391396999999998
+    },
+    "vision_mha": {
+      "cross_path": {
+        "cosine": 0.9999983428301592,
+        "max_abs": 3.0517578125e-05
+      },
+      "cublas_ms": 0.253898,
+      "shape": {
+        "batches": 2,
+        "head_dim": 72,
+        "heads": 16,
+        "tokens_per_batch": 256
+      },
+      "speedup": 29.51851530929743,
+      "static_ms": 7.494692
+    }
+  },
+  "stage_deltas_eager_p50_ms": {
+    "vision": {
+      "before": 251.7,
+      "after": 58.0
+    },
+    "prefix": {
+      "before": 360.9,
+      "after": 84.6
+    },
+    "modulation": {
+      "before": 58.1,
+      "after": 73.7
+    },
+    "denoise_precomputed": {
+      "before": 547.0,
+      "after": 227.1
+    }
+  }
+}
