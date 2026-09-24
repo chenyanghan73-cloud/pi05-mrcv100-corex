@@ -30,7 +30,7 @@ PyTorch/LeRobot L0:
 
 ## 核心性能结果
 
-### 1. 正式结果：ApxInf / Rust native / unoptimized（固定参考轮，OFFICIAL）
+### 1. 正式结果：ApxInf / Rust native / unoptimized（三轮完整记录，OFFICIAL）
 
 ```text
 ApxInf / Rust native/unoptimized
@@ -41,10 +41,56 @@ L2_python_api  954.78 ms
 ```
 
 **正式原生 PI0.5 推理基线：≈955 ms / action chunk**
+（官方口径 955.26 / 954.24 / 954.78 = 三轮 p50 均值；graph replay）
 
-- 三轮正式复测一致性：955.26 / 955.36 / 955.16 ms（std ≈ 1 ms，graph replay）
-- 三层边界几乎零开销（L0→L2 差 < 2 ms）：模型核心、Rust wrapper、Python API
-  延迟相同，说明瓶颈完全在模型核心本身，而非胶水层。
+Round 1（Stage 7 固定参考轮）完整统计：
+
+```text
+PI0.5 in-process latency | BF16 H=50 Dmodel=32 views=2 denoise=10 | cuda:0 (CoreX)
+layer             p50      p95     mean      std      min      max
+L0_model         955.27   956.10   955.46    0.72   954.78   958.51
+L1_rust          954.03   955.77   954.33    0.83   953.69   956.93
+L2_python_api    954.30   956.49   954.62    0.79   953.90   956.72
+
+L1-L0 (vision→patches):  -1.24 ms
+L2-L1 (Python→PyO3):     +0.26 ms
+L2-L0 (full overhead):    -0.98 ms
+```
+
+Round 2（`native_benchmark.json`，源码恢复后正式复测）：
+
+```text
+pi05 NATIVE/UNOPTIMIZED in-process latency | BF16 H=50 views=2 denoise=10 | cuda:0 (CoreX 4.4.0)
+layer                 p50      p95     mean      std      min      max
+L0_model           955.36   957.89   955.93     1.03   954.92   958.33
+L1_rust            954.37   956.95   954.95     1.19   953.73   958.48
+L2_python_api      955.69   956.81   955.58     0.95   954.05   957.36
+
+L1-L0 (vision->patches preprocess): -0.98 ms
+L2-L1 (Python->PyO3 marshalling):   +1.32 ms
+L2-L0 (full overhead):              +0.33 ms
+```
+
+Round 3（`native_benchmark_repeat3.json`）：
+
+```text
+layer                 p50      p95     mean      std      min      max
+L0_model           955.16   957.36   955.53     0.97   954.54   957.96
+L1_rust            954.31   956.28   954.73     0.94   953.72   957.99
+L2_python_api      954.36   956.47   954.86     0.91   953.97   956.99
+```
+
+三轮 round-to-round（p50, ms）：
+
+```text
+L0_model       r1=955.27 r2=955.36 r3=955.16  mean=955.26  spread=0.021%  VERY STABLE
+L1_rust        r1=954.03 r2=954.37 r3=954.31  mean=954.24  spread=0.036%  VERY STABLE
+L2_python_api  r1=954.30 r2=955.69 r3=954.36  mean=954.78  spread=0.146%  VERY STABLE
+```
+
+- 三层边界几乎零开销（|L1−L0|、|L2−L1| 均 ≤ 1.4 ms）：模型核心、Rust wrapper、
+  Python API 延迟相同，瓶颈完全在模型核心本身，而非胶水层
+- 正确性：各轮与 golden crosscheck 一致（max_abs=0，cosine=1.0000000）
 
 ### 2. PyTorch 公平 2-view 对照（OFFICIAL）
 
@@ -60,8 +106,33 @@ ApxInf latency reduction:
 21.99%
 ```
 
-（runtime-level 延迟对比，非算法优劣比较；PyTorch 各层 std 60–98 ms，
-层间差异在噪声范围内，差距集中在模型核心 L0。）
+（runtime-level 延迟对比，非算法优劣比较。）
+
+PyTorch / LeRobot L0/L1/L2 完整统计（`pytorch_l012_benchmark.json`）：
+
+```text
+layer                p50       p95      mean      std       min       max
+L0_model         1224.52   1442.34   1284.66    97.71   1155.81   1492.44
+L1_policy        1199.26   1348.16   1227.70    60.32   1165.63   1374.44
+L2_python_api    1253.34   1373.81   1275.19    60.39   1207.54   1374.92
+
+L1-L0: -25.26 ms   [measurement noise / statistically indistinguishable]
+L2-L1: +54.08 ms   [within run-to-run noise band]
+L2-L0: +28.82 ms   [within run-to-run noise band]
+```
+
+三层合并对照（ApxInf 为记录的三轮参考值，未重跑）：
+
+```text
+layer             PyTorch/LeRobot      ApxInf/Rust       difference
+L0_model             1224.52 ms         955.26 ms         +269.26 ms
+L1 wrapper           1199.26 ms         954.24 ms         +245.02 ms
+L2_python_api        1253.34 ms         954.78 ms         +298.56 ms
+```
+
+注：PyTorch L1_policy 与 ApxInf L1_rust 是各自 runtime 的 wrapper 边界，内部实现
+不同，L1 仅作 wrapper 级参考；**主公平对比为 L0_model**。PyTorch 各层 std 60–98 ms，
+层间差异在噪声范围内，差距集中在模型核心 L0。
 
 ### 3. 测试条件（两条路径统一）
 
