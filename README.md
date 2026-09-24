@@ -12,26 +12,92 @@
 
 ## 当前状态
 
-- ✅ CoreX runtime / GEMM / BF16 / 自定义 kernel / CUDA Graph 可行性验证
-- ✅ BF16 推理（`cublasGemmEx`，FP32 compute）
-- ✅ PI0.5 必需算子 **42/42 PASS**（required-path stub hits = 0，无 CPU fallback）
-- ✅ 真实 PI0.5 checkpoint（≈14.4 GB fp32）加载并完整前向
-- ✅ Full PI0.5 推理：Vision Tower + Language/Prefix + Action Expert，10 步去噪
-- ✅ PyO3 / Python API（`apxinf_py.ModelRunner`，`infer_rgb`）
-- ✅ Native 正式 benchmark（三轮，L0 ≈955 ms，graph replay）
-- ✅ PyTorch/LeRobot 公平 2-view 对比（L0/L1/L2 分层）
+✅ PI0.5 完整模型运行成功
+✅ 42/42 required operators
+✅ ApxInf/Rust 完整推理链
+✅ PyO3 Python API
+✅ 无 CPU fallback
+✅ 2-view 公平 PyTorch 对照
 
-## 核心结果
+Official ApxInf/Rust L0:
+955.26 ms
+
+PyTorch/LeRobot L0:
+1224.52 ms
+
+（CoreX 可行性验证、BF16 推理、CUDA Graph replay、三轮一致性
+955.16–955.36 ms 等细节见 `docs/PI05_MRCV100_CoreX_Technical_Report.md`。）
+
+## 核心性能结果
+
+### 1. 正式结果：ApxInf / Rust native / unoptimized（固定参考轮，OFFICIAL）
 
 ```text
-ApxInf / Rust native（未调优，正式）   L0 ≈ 955.26 ms / action chunk
-PyTorch / LeRobot 公平 2-view         L0 ≈ 1224.52 ms / action chunk
-差值 +269.26 ms → ApxInf latency 低 ≈ 21.99%
-（runtime-level 对比，非算法优劣比较）
+ApxInf / Rust native/unoptimized
 
-Stage 8 tuned 实验                    L0 ≈ 147.12 ms（≈6.49×）
-※ EXPERIMENT ONLY / NOT OFFICIAL
+L0_model       955.26 ms
+L1_rust        954.24 ms
+L2_python_api  954.78 ms
 ```
+
+**正式原生 PI0.5 推理基线：≈955 ms / action chunk**
+
+- 三轮正式复测一致性：955.26 / 955.36 / 955.16 ms（std ≈ 1 ms，graph replay）
+- 三层边界几乎零开销（L0→L2 差 < 2 ms）：模型核心、Rust wrapper、Python API
+  延迟相同，说明瓶颈完全在模型核心本身，而非胶水层。
+
+### 2. PyTorch 公平 2-view 对照（OFFICIAL）
+
+```text
+Runtime                 L0 p50
+ApxInf / Rust           955.26 ms
+PyTorch / LeRobot      1224.52 ms
+
+Difference:
+269.26 ms
+
+ApxInf latency reduction:
+21.99%
+```
+
+（runtime-level 延迟对比，非算法优劣比较；PyTorch 各层 std 60–98 ms，
+层间差异在噪声范围内，差距集中在模型核心 L0。）
+
+### 3. 测试条件（两条路径统一）
+
+```text
+GPU: MRC-V100
+CoreX: 4.4.0
+Precision: BF16
+Batch: 1
+Views: 2
+Image: 224x224
+H: 50
+Action dim: 32
+Denoise steps: 10
+Warmup: 10
+Samples: 30
+Model load excluded: YES
+CPU fallback: NO
+```
+
+固定输入 + 固定噪声（seed 42），每次调用前后 `cuda synchronize` 计时。
+
+### 4. 正式 vs 实验结果（必读）
+
+```text
+955.26 ms
+= OFFICIAL native/unoptimized result
+
+147.12 ms
+= Stage 8 experimental tuned result
+= NOT OFFICIAL
+```
+
+⚠️ **147.12 ms 不是当前正式性能**。它是 Stage 8 夜间实验中对
+MQA attention 等热点做激进调优后的 tuned 结果（≈6.49×），属于
+实验记录（EXPERIMENT ONLY），未进入正式基准口径，见
+`results/stage8_experimental/` 与技术报告 §13/§14。
 
 完整数据见 `results/`，分析见 `docs/PI05_MRCV100_CoreX_Technical_Report.md`。
 
