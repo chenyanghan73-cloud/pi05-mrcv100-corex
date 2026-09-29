@@ -1,0 +1,282 @@
+==============================================================================
+PI0.5 / MRC-V100 / CoreX — LIBERO-10 FINAL500 INTEGRITY & SEAL
+==============================================================================
+generated : 2026-09-29 07:17:38
+workspace : /home/as/AsTestLog/han_afp
+reference : PI0.5 LIBERO reference success rate 92.40% (numeric comparison only)
+
+[1] COMPLETENESS CHECKS
+------------------------------------------------------------------------------
+[PASS] completed 500/500                    unique=500
+[PASS] unique episodes = 500                merged ledger unique=500
+[PASS] missing = 0                          missing=0
+[PASS] duplicates = 0                       main ledger dup=0
+[PASS] success + failure = 500              451+49=500
+[PASS] no cross-ledger conflicts            conflicts=0
+[PASS] infra errors (status=completed)      noncompleted=0
+[PASS] summary completed_runs = 500         500
+[PASS] summary successes matches ledger     451 vs 451
+[PASS] summary missing = 0                  0
+[PASS] seed locked to 7                     [7]
+[PASS] precision bf16                       ['bf16']
+
+[2] OFFICIAL NUMBERS
+------------------------------------------------------------------------------
+completed    : 500/500
+successes    : 451
+failures     : 49
+success rate : 90.20%  (reference 92.40%, delta -2.20 pp)
+journal calls: 25690
+
+[3] PER-TASK RESULTS
+------------------------------------------------------------------------------
+task 0: 47/50  94.00%  | put both the alphabet soup and the tomato sauce in the basket
+task 1: 50/50  100.00%  | put both the cream cheese box and the butter in the basket
+task 2: 45/50  90.00%  | turn on the stove and put the moka pot on it
+task 3: 45/50  90.00%  | put the black bowl in the bottom drawer of the cabinet and close it
+task 4: 46/50  92.00%  | put the white mug on the left plate and put the yellow and white mug on the right plate
+task 5: 41/50  82.00%  | pick up the book and place it in the back compartment of the caddy
+task 6: 41/50  82.00%  | put the white mug on the plate and put the chocolate pudding to the right of the plate
+task 7: 50/50  100.00%  | put both the alphabet soup and the cream cheese box in the basket
+task 8: 42/50  84.00%  | put both moka pots on the stove
+task 9: 44/50  88.00%  | put the yellow and white mug in the microwave and close it
+
+[4] FILE INVENTORY (path / size / lines / mtime / sha256)
+------------------------------------------------------------------------------
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500.jsonl
+  size   : 386148 bytes
+  lines  : 500
+  mtime  : 2026-09-29T07:16:03
+  sha256 : 03d80f7be6c9a21f7083284fa48a29f075b153e838b4270873cc2ac9d8c9977b
+
+/home/as/AsTestLog/han_afp/results/libero_eval/inference_timing.jsonl
+  size   : 6735072 bytes
+  lines  : 25690
+  mtime  : 2026-09-29T07:15:54
+  sha256 : 8480aadee7eda3ef24551c4071a1c48b97fb11d1de28e4beee58c553cb414cd4
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500.json
+  size   : 2162 bytes
+  lines  : 96
+  mtime  : 2026-09-29T07:16:03
+  sha256 : 5b2c409cfd6f02a069548dbca8f19d551e7eb9d94e86925b50ffd8059212459d
+
+/home/as/AsTestLog/han_afp/results/libero_eval/server.log
+  size   : 24895 bytes
+  lines  : 359
+  mtime  : 2026-09-29T07:16:11
+  sha256 : fefeaaf2ef8d106ce6cb47c67e0d6e86daa8e20fd9e60be5fbf5b89d3138e148
+
+/home/as/AsTestLog/han_afp/results/libero_eval/resume_state.json
+  size   : 339 bytes
+  lines  : 14
+  mtime  : 2026-09-28T11:54:20
+  sha256 : 03e1e99c9df8549347cb6fb18f46b0a47860e01c4fb5fc36d1f7db4330562203
+
+/home/as/AsTestLog/han_afp/results/libero_eval/environment_audit.txt
+  size   : 13650 bytes
+  lines  : 213
+  mtime  : 2026-09-24T16:04:14
+  sha256 : 77001dfa2aa0064b202716a46745e7af946fba95378caac1efe7275573414c85
+
+/home/as/AsTestLog/han_afp/results/libero_eval/timing_audit_preliminary.json
+  size   : 1939 bytes
+  lines  : 63
+  mtime  : 2026-09-24T19:24:55
+  sha256 : af53d3eebb46eb277e6cfc276c93d9352e2d0f74d42eb305891462fbb24c17db
+
+/home/as/AsTestLog/han_afp/results/libero_eval/README.md
+  size   : 7231 bytes
+  lines  : 150
+  mtime  : 2026-09-24T19:45:49
+  sha256 : 7c662cb80ba86f8a4217cab61bcf5cb952aa6b356e918fff9443cb14500e597f
+
+/home/as/AsTestLog/han_afp/results/l0_latency_audit/libero_model_real_prompt_strict_l0.json
+  size   : 4857 bytes
+  lines  : 188
+  mtime  : 2026-09-28T13:08:21
+  sha256 : 90418590b9620a1ead2e2f95008af9c3d238ab8165d54993784cb39f1d9ba9f3
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w1.jsonl
+  size   : 38527 bytes
+  lines  : 50
+  mtime  : 2026-09-28T18:46:14
+  sha256 : e8c913466e8b8dd198dfc54fb523e654b035ee1814f4057562940193b37bc72f
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w10.jsonl
+  size   : 38404 bytes
+  lines  : 50
+  mtime  : 2026-09-29T02:56:03
+  sha256 : 31ae864a5269a5bed7182193974e38fc3cf3b831dbc44a0534349109989adf72
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w2.jsonl
+  size   : 38385 bytes
+  lines  : 50
+  mtime  : 2026-09-28T17:52:33
+  sha256 : 7ea225552b35c28441c0393593135d3a778fba775ed61bb1af140e5356b30b15
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w3.jsonl
+  size   : 37680 bytes
+  lines  : 50
+  mtime  : 2026-09-28T21:58:13
+  sha256 : 6a778080e94d0e1a06d12eab221e1af3067619b244d68f2f8b6c77357c89372c
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w4.jsonl
+  size   : 38849 bytes
+  lines  : 50
+  mtime  : 2026-09-28T17:46:58
+  sha256 : 88c317d12a6a600b07d94211989295e49e0c46a8535a49e22cd878645083d6eb
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w5.jsonl
+  size   : 39848 bytes
+  lines  : 50
+  mtime  : 2026-09-28T16:28:26
+  sha256 : d9ce5276ead18fe4da8b8c3f8365d6b84e53085f13f93707e807487fe12abd82
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w6.jsonl
+  size   : 38817 bytes
+  lines  : 50
+  mtime  : 2026-09-28T21:08:19
+  sha256 : 20cb5aeb49dfd74866d57ba5b4cafe680436ad3e2e1b6a77f24e08e38be5b553
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w7.jsonl
+  size   : 39822 bytes
+  lines  : 50
+  mtime  : 2026-09-28T23:26:16
+  sha256 : b9ee658057ff73644a2fedf4732dd2af903a3956d10d1dd5f233a15243ed78c9
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w8.jsonl
+  size   : 38742 bytes
+  lines  : 50
+  mtime  : 2026-09-28T23:20:04
+  sha256 : 1ca875e7035feedf85eb965db6dbcfdec7f7acaa55dde45e7eef23b47c44bf3f
+
+/home/as/AsTestLog/han_afp/results/libero_eval/rollout_full500_w9.jsonl
+  size   : 37074 bytes
+  lines  : 50
+  mtime  : 2026-09-29T07:16:00
+  sha256 : c144554cd0684f54a8491b717684c24a765146d6c0c3d7b07788b13c0425dfab
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w1.json
+  size   : 1154 bytes
+  lines  : 51
+  mtime  : 2026-09-28T18:46:14
+  sha256 : 7239e6407aa51086d295beffbf69eaacd95f2df737a29aa892475fd6a0907c81
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w10.json
+  size   : 1152 bytes
+  lines  : 51
+  mtime  : 2026-09-29T02:56:03
+  sha256 : e7585501afd578e82456c0c87cef62ffae31641c9a752490dda51a2e6e887380
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w2.json
+  size   : 1152 bytes
+  lines  : 51
+  mtime  : 2026-09-28T17:52:35
+  sha256 : 269a212190fe44120e93905fc1ec4999919f78084b2841e2550588fd5448ee82
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w3.json
+  size   : 1152 bytes
+  lines  : 51
+  mtime  : 2026-09-28T21:58:14
+  sha256 : b97e2ca5667ffdb686e6d213bac06ea04a903ee224cba50e19e9765042f5b5d6
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w4.json
+  size   : 1150 bytes
+  lines  : 51
+  mtime  : 2026-09-28T17:46:58
+  sha256 : 6fe2206da33c21ae591fe2ea2c1134f68b2f002dda22e28f8da03621d442b9ef
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w5.json
+  size   : 1153 bytes
+  lines  : 51
+  mtime  : 2026-09-28T16:28:27
+  sha256 : 5d12cd955a969a311a63c2efd1d6e3481e360604fb19bf5ccf6cbbd6f47317f7
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w6.json
+  size   : 1155 bytes
+  lines  : 51
+  mtime  : 2026-09-28T21:08:21
+  sha256 : 99ab6d22205cd0e5883f64e857ba5eb0c9852ffe3674c69e2e152d182ed97692
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w7.json
+  size   : 1156 bytes
+  lines  : 51
+  mtime  : 2026-09-28T23:26:17
+  sha256 : fb24d3a80c6ca1d6ce08a4343d59fd16848700c6b2a6a4ca7f969253c59a799b
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w8.json
+  size   : 1151 bytes
+  lines  : 51
+  mtime  : 2026-09-28T23:20:04
+  sha256 : 52e4b8cb0c63aa20db5fd12888f8db3962ad4b216bd0c0ac15349ef75352c82a
+
+/home/as/AsTestLog/han_afp/results/libero_eval/summary_full500_w9.json
+  size   : 1156 bytes
+  lines  : 51
+  mtime  : 2026-09-29T07:16:01
+  sha256 : 1b6845869a9e912970191bcecfbabe6eb0f4fac58af90f6f097163ddc9a61f24
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_10_tasks_9.log
+  size   : 5062 bytes
+  lines  : 57
+  mtime  : 2026-09-29T02:56:03
+  sha256 : 94745194eca4f46c131d2a01fea5bea74af71292bb2ab458c9131b32c6eff351
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_1_tasks_0.log
+  size   : 3065 bytes
+  lines  : 32
+  mtime  : 2026-09-28T18:46:14
+  sha256 : 18c692106bd997667f5b858cc29fdd533723e2641746d4b84783994206b8b817
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_2_tasks_1.log
+  size   : 2665 bytes
+  lines  : 27
+  mtime  : 2026-09-28T17:52:35
+  sha256 : 905fc3c44af19c3a8175c0eb7de22359d6cb27a114b9cc59e9351b43703d705a
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_3_tasks_2.log
+  size   : 3473 bytes
+  lines  : 37
+  mtime  : 2026-09-28T21:58:14
+  sha256 : d43492522e453037dcf81241c3cfa9dd51f2967ad0b742664250b7621698600f
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_4_tasks_3.log
+  size   : 2589 bytes
+  lines  : 26
+  mtime  : 2026-09-28T17:46:58
+  sha256 : 06c5d355b8566eae8d0277b923e57bcd917c666e098a31c3656df743f78c2a7c
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_5_tasks_4.log
+  size   : 1945 bytes
+  lines  : 18
+  mtime  : 2026-09-28T16:28:27
+  sha256 : 0a68afc089e929157140a369687158a77720e03ca3928b679bc0d1dce5e4d189
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_6_tasks_5.log
+  size   : 5161 bytes
+  lines  : 59
+  mtime  : 2026-09-28T21:08:22
+  sha256 : e6cd82ab2289e55bab61e5313a872117bc6475412f3ca08a7bc2270e7e06d738
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_7_tasks_6.log
+  size   : 5067 bytes
+  lines  : 57
+  mtime  : 2026-09-28T23:26:17
+  sha256 : 607b1ae3b250fc08a485d8bee2d63b7ca44194573a82f52370e12ce3becba4e5
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_8_tasks_7.log
+  size   : 5051 bytes
+  lines  : 57
+  mtime  : 2026-09-28T23:20:04
+  sha256 : ca5bb169cad330757dafc4b1c14b6fe36ae743af6e3a9517638c8c34f0c6c847
+
+/home/as/AsTestLog/han_afp/results/libero_eval/logs_full500/worker_9_tasks_8.log
+  size   : 5066 bytes
+  lines  : 57
+  mtime  : 2026-09-29T07:16:01
+  sha256 : fa36ea69f81333760cf5b7999a9f5eaf3a93b79d0fbf693d8b22ef573954c398
+
+seal: this file seals the FINAL500 formal evaluation artifacts listed above.
+      any post-hoc modification breaks the recorded sha256 chain.

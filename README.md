@@ -18,12 +18,16 @@
 ✅ PyO3 Python API
 ✅ 无 CPU fallback
 ✅ 2-view 公平 PyTorch 对照
+✅ LIBERO-10 实机任务评测（正式 500/500）
 
 Official ApxInf/Rust L0:
 955.26 ms
 
 PyTorch/LeRobot L0:
 1224.52 ms
+
+LIBERO-10（正式 500 episodes）:
+成功率 90.20%（vs 参考 92.40%，Δ -2.20 pp）
 
 （CoreX 可行性验证、BF16 推理、CUDA Graph replay、三轮一致性
 955.16–955.36 ms 等细节见 `docs/PI05_MRCV100_CoreX_Technical_Report.md`。）
@@ -134,7 +138,40 @@ L2_python_api        1253.34 ms         954.78 ms         +298.56 ms
 不同，L1 仅作 wrapper 级参考；**主公平对比为 L0_model**。PyTorch 各层 std 60–98 ms，
 层间差异在噪声范围内，差距集中在模型核心 L0。
 
-### 3. 测试条件（两条路径统一）
+### 3. LIBERO-10 实机任务评测（正式 500 episodes，OFFICIAL）
+
+```text
+Suite: LIBERO-10 | Tasks: 10 × 50 episodes = 500
+H: 10 | Replan: 5 | Seed: 7 | Views: 2 | Precision: BF16
+Backend: WebSocket | Execution: Graph Replay | CPU fallback: NO
+GPU: MRC-V100 | CoreX: 4.4.0
+
+Completed    : 500/500
+Success      : 451
+Failure      : 49
+Success rate : 90.20%  (PI0.5 参考值 92.40%，仅数值对照)
+Infrastructure errors: 0
+```
+
+每任务成功率：T0 94% · T1 100% · T2 90% · T3 90% · T4 92% · T5 82% · T6 82% · T7 100% · T8 84% · T9 88%
+
+推理延迟（三个口径，不可混用）：
+
+```text
+Pure model inference (solo audited, H=10):  661.42 ms p50
+5-worker serving (rollout journal):       1468.24 ms p50  (n=25690)
+WebSocket E2E:                             1591.94 ms p50
+```
+
+⚠️ 5-worker serving 延迟高于 solo 纯模型延迟：评测时 5 个 MuJoCo worker（含
+osmesa 软渲染）在 8 核 CPU 上与 server 竞争，经独立审计定位为 **CPU 竞争**，
+非 GPU / CoreX runtime 退化（GPU SM 1000 MHz 满频，pviol/tviol=0，非功耗受限）。
+H=10 部署形状的 solo 纯模型延迟也区别于 H=50 基准协议口径的 955.26 ms。
+
+完整报告（分任务结果 / 失败分类 / 延迟三口径 / 时间线 / 完整性封存）：
+`docs/pi05_mrcv100_libero10_evaluation.md`。
+
+### 4. 测试条件（两条路径统一）
 
 ```text
 GPU: MRC-V100
@@ -154,7 +191,7 @@ CPU fallback: NO
 
 固定输入 + 固定噪声（seed 42），每次调用前后 `cuda synchronize` 计时。
 
-### 4. 正式 vs 实验结果（必读）
+### 5. 正式 vs 实验结果（必读）
 
 ```text
 955.26 ms
@@ -184,6 +221,7 @@ pi05_mrcv100_corex/
 │   ├── corex_native_unoptimized_benchmark.md    ApxInf 正式基准详情
 │   ├── corex_stage8_overnight_optimization_report.md   Stage 8 实验报告
 │   ├── pi05_pytorch_2view_vs_apxinf.md          PyTorch 2-view 对比详情
+│   ├── pi05_mrcv100_libero10_evaluation.md    LIBERO-10 正式评测报告（500 episodes）
 │   ├── WORKLOG.md                     Stage 1–10 时间线
 │   └── REPRODUCIBILITY.md            复现说明
 ├── scripts/
@@ -195,7 +233,8 @@ pi05_mrcv100_corex/
 │   ├── README.md                      结果索引（哪个 JSON 对应哪轮实验）
 │   ├── native_apxinf/                 ApxInf 正式三轮 + correctness
 │   ├── pytorch_2view/                 2-view / L0-L1-L2 / 3-view 对照
-│   └── stage8_experimental/           Stage 8 实验记录（非正式）
+│   ├── stage8_experimental/           Stage 8 实验记录（非正式）
+│   └── libero_eval/                    LIBERO-10 正式评测结果（500 episodes）
 ├── patches/
 │   ├── pytorch_3view_to_2view.patch   3-view→2-view 修正 diff
 │   └── corex_adaptation_notes.md      ApxInf CoreX 适配改动清单
@@ -234,6 +273,7 @@ runtime 的 wrapper 边界（`predict_action_chunk` / Rust 入口）；L2 = Pyth
 ## 报告
 
 - 主报告：`docs/PI05_MRCV100_CoreX_Technical_Report.md`
+- LIBERO-10 正式评测报告：`docs/pi05_mrcv100_libero10_evaluation.md`
 - 时间线：`docs/WORKLOG.md`
 - 复现指南：`docs/REPRODUCIBILITY.md`
 - 结果索引：`results/README.md`
@@ -248,3 +288,6 @@ runtime 的 wrapper 边界（`predict_action_chunk` / Rust 入口）；L2 = Pyth
    报告 §8），不能声称"完全数值一致"。
 4. 本仓库不含 ApxInf / LeRobot 源码本体，只含适配说明、脚本与结果；第三方
    组件保留其原始许可证（Apache-2.0），见 `THIRD_PARTY_NOTICES.md`。
+5. LIBERO-10 评测的 5-worker serving 延迟与 solo 纯模型延迟是不同测量口径
+   （CPU 竞争使前者显著偏高），不可混用，见
+   `docs/pi05_mrcv100_libero10_evaluation.md`。
