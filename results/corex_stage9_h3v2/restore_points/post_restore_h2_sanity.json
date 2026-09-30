@@ -1,0 +1,6 @@
+{
+  "purpose": "post-RP0-restore H2 sanity",
+  "wheel_sha256": "edca65afbe74be9b30276ecec7ff5788b43ccc5b3790a1529a95540f81550b3b",
+  "bit_exact_vs_h2_golden": true,
+  "max_abs": 0.0
+}

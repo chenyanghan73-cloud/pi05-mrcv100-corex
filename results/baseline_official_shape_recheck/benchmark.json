@@ -1,0 +1,232 @@
+{
+  "schema": "apxinf.corex.fair_compare.v2.recheck",
+  "group": "baseline_recheck",
+  "purpose": "independent recheck of the official-shape baseline L0 p50 using the sealed Restore Point A baseline wheel, same benchmark chain and timing boundaries",
+  "protocol": {
+    "precision": "BF16",
+    "batch": 1,
+    "H": 10,
+    "T_tokens": 10,
+    "views": 2,
+    "image_size": 224,
+    "action_dim": 32,
+    "flow_steps": 10,
+    "warmup": 10,
+    "samples": 30,
+    "seed": 42,
+    "run_mode": "solo",
+    "concurrency": 1,
+    "websocket": false,
+    "mujoco": false,
+    "libero_worker": false,
+    "gpu_exclusive": true,
+    "execution": "steady-state Graph Replay (verified via 0 eager-fallback messages + timing signature)",
+    "layer_naming_note": "L0_model/L1_rust/L2_python_api are PROJECT HISTORICAL timing layers; ApxInf official benchmark layers are L1=bare model, L2=full policy, L3=websocket RT. Numbering systems must not be mixed in reports."
+  },
+  "stack": "Python->PyO3->ApxInf Rust PI0.5->CoreX cuBLAS->MRC-V100",
+  "device": "cuda:0",
+  "corex_version": "4.4.0",
+  "h2_h3_state": {
+    "H2": "OFF (sealed baseline wheel, no H2 route in binary)",
+    "H3": "OFF"
+  },
+  "library": {
+    "apxinf_py_so": "/home/as/AsTestLog/han_afp/results/baseline_official_shape_recheck/baseline_pkg/apxinf_py/apxinf_py.cpython-312-aarch64-linux-gnu.so",
+    "sha256": "356f654b702ab8a466ce35b36820844c2cec5bf20b7473ab26dc247e575cbd4f",
+    "provenance": "Restore Point A sealed baseline wheel (results/corex_stage8_rebuild/backup_baseline/wheel/), loaded via PYTHONPATH isolation; venv H2 wheel (edca65af...) untouched and not used",
+    "h2_route_marker_occurrences": 0,
+    "APXINF_COREX_STATIC_ATTN_env": null,
+    "venv_h2_so_sha256_not_used": "edca65afbe74be9b30276ecec7ff5788b43ccc5b3790a1529a95540f81550b3b"
+  },
+  "reference_results": {
+    "previous_official_shape": {
+      "json": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/mrc_v100_baseline_h10_t10.json",
+      "json_sha256_32": "b54c35596dbae61f8591b1a213af4232",
+      "L0_p50_ms": 626.678502
+    },
+    "historical_large_shape": {
+      "shape": "H=50 / T=200",
+      "l0_p50_ms": 955.26,
+      "audit_repro_ms": 955.58,
+      "note": "historical large-shape baseline (old parameters)"
+    },
+    "orin_official": {
+      "device": "Jetson AGX Orin",
+      "precision": "BF16",
+      "p50_ms": 165.67,
+      "throughput_hz": 6.0,
+      "source": "ApxInf Gitee README (official public reference)"
+    }
+  },
+  "reproduction": {
+    "current_L0_p50_ms": 626.456447,
+    "previous_L0_p50_ms": 626.678502,
+    "diff_ms": -0.22,
+    "diff_pct": -0.04,
+    "tolerance_pct": 2.0,
+    "tolerance_ms": 12.53,
+    "reproduced": true
+  },
+  "rust_benchmark_raw": {
+    "L0_model": {
+      "p50": 626.456447,
+      "p95": 628.881885,
+      "mean": 626.9807946666667,
+      "std": 0.9977721977213441,
+      "min": 625.962354,
+      "max": 629.244555,
+      "n": 30
+    },
+    "L1_rust": {
+      "p50": 626.067056,
+      "p95": 627.9084230000001,
+      "mean": 626.2562218666667,
+      "std": 0.9325882258151564,
+      "min": 624.763728,
+      "max": 628.3208970000001,
+      "n": 30
+    }
+  },
+  "layers_ms": {
+    "L0_model": {
+      "p50": 626.456447,
+      "p95": 628.881885,
+      "mean": 626.9807946666667,
+      "std": 0.9977721977213441,
+      "min": 625.962354,
+      "max": 629.244555,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L1_rust": {
+      "p50": 626.067056,
+      "p95": 627.9084230000001,
+      "mean": 626.2562218666667,
+      "std": 0.9325882258151564,
+      "min": 624.763728,
+      "max": 628.3208970000001,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L2_python_api": {
+      "p50": 626.2398039998516,
+      "p95": 627.0954960000381,
+      "mean": 626.229083533326,
+      "std": 0.7451731308617189,
+      "min": 624.9427440002364,
+      "max": 628.2249330001832,
+      "n": 30,
+      "samples_ms": [
+        626.801,
+        626.133,
+        625.13,
+        626.506,
+        627.042,
+        625.698,
+        625.875,
+        626.461,
+        625.919,
+        626.24,
+        625.948,
+        626.581,
+        625.596,
+        626.734,
+        626.385,
+        627.394,
+        625.518,
+        626.459,
+        626.179,
+        624.988,
+        624.943,
+        628.225,
+        627.054,
+        625.765,
+        626.547,
+        627.095,
+        625.508,
+        625.077,
+        626.372,
+        626.701
+      ]
+    }
+  },
+  "throughput_hz": {
+    "L0_model": 1.596,
+    "L1_rust": 1.597,
+    "L2_python_api": 1.597
+  },
+  "diffs_ms": {
+    "L1-L0": -0.39,
+    "L2-L1": 0.17,
+    "L2-L0": -0.22
+  },
+  "correctness": {
+    "output_shape": [
+      10,
+      32
+    ],
+    "shape_ok": true,
+    "finite": true,
+    "L0_L1_max_diff": 0.20782470703125,
+    "L1_L2_max_diff": 0.0,
+    "cpu_fallback": "NO",
+    "required_stub_hits": 0,
+    "graph_replay": "YES",
+    "vs_baseline_golden": {
+      "vs": "previous baseline L0 golden (same fixed inputs, same wheel)",
+      "max_abs_diff": 0.0,
+      "mean_abs_diff": 0.0,
+      "cosine_similarity": 1.0000000000000002,
+      "exact_match": true,
+      "pass_max_abs_le_0.01": true,
+      "pass_cosine_ge_0.9999": true
+    },
+    "L0_L1_note": "L0 (zero-patches input) vs L1 (random-rgb input) use DIFFERENT fixed inputs by design; a nonzero diff is expected. Same-path consistency = L1_L2_max_diff (identical inputs, expect 0.0); reproduction check = vs_baseline_golden (identical fixed inputs)."
+  },
+  "fixed_input": {
+    "path": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/fixed_input/fixed_inputs_h10_t10.npz",
+    "sha256": "84fa1646eb951de2970a697508e0fe10a7bd5d541572480db1b3a1187c287ea0",
+    "reused_read_only": true,
+    "tokens_shape": [
+      10
+    ],
+    "rgb_shape": [
+      301056
+    ],
+    "noise_shape": [
+      10,
+      32
+    ],
+    "patches_shape": [
+      512,
+      588
+    ]
+  },
+  "golden": {
+    "path": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/baseline_output_h10_t10.npz",
+    "sha256": "eee4f7801bd9f7ea173843087bb3f940d492cd0ecf6434f9ddcfad9d2d180b1b",
+    "reused_read_only": true
+  },
+  "gpu_pre": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 38,
+    "power_w": 22,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 68,
+    "mem_total_mib": 32768
+  },
+  "gpu_post": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 48,
+    "power_w": 43,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 14904,
+    "mem_total_mib": 32768
+  },
+  "load_seconds": 300.6,
+  "eager_fallback_messages": 0
+}

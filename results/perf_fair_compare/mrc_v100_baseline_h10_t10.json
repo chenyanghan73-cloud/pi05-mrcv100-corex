@@ -1,0 +1,165 @@
+{
+  "schema": "apxinf.corex.fair_compare.v2",
+  "group": "baseline",
+  "protocol": {
+    "precision": "BF16",
+    "batch": 1,
+    "H": 10,
+    "T_tokens": 10,
+    "views": 2,
+    "image_size": 224,
+    "action_dim": 32,
+    "flow_steps": 10,
+    "warmup": 10,
+    "samples": 30,
+    "seed": 42,
+    "run_mode": "solo",
+    "concurrency": 1,
+    "websocket": false,
+    "mujoco": false,
+    "libero_worker": false,
+    "gpu_exclusive": true,
+    "execution": "steady-state Graph Replay (verified via 0 eager-fallback messages + timing signature)",
+    "layer_naming_note": "L0_model/L1_rust/L2_python_api are PROJECT HISTORICAL timing layers; ApxInf official benchmark layers are L1=bare model, L2=full policy, L3=websocket round trip. Numbering systems must not be mixed in reports."
+  },
+  "stack": "Python->PyO3->ApxInf Rust PI0.5->CoreX cuBLAS->MRC-V100",
+  "device": "cuda:0",
+  "corex_version": "4.4.0",
+  "official_reference": {
+    "device": "Jetson AGX Orin",
+    "precision": "BF16",
+    "p50_ms": 165.67,
+    "throughput_hz": 6.0,
+    "source": "ApxInf Gitee README (official public reference)"
+  },
+  "layers_ms": {
+    "L0_model": {
+      "p50": 626.678502,
+      "p95": 628.835382,
+      "mean": 627.305595933333,
+      "std": 1.779976615545663,
+      "min": 625.789633,
+      "max": 634.059247,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L1_rust": {
+      "p50": 626.270777,
+      "p95": 628.013372,
+      "mean": 626.5215991,
+      "std": 1.002929287365672,
+      "min": 624.965605,
+      "max": 629.281886,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L2_python_api": {
+      "p50": 626.9017570002688,
+      "p95": 628.071355999964,
+      "mean": 626.8738382666621,
+      "std": 0.931594938410972,
+      "min": 625.1005290000649,
+      "max": 629.3140759999005,
+      "n": 30,
+      "samples_ms": [
+        627.56,
+        627.813,
+        625.962,
+        627.629,
+        626.51,
+        627.746,
+        628.104,
+        626.902,
+        625.495,
+        628.071,
+        627.786,
+        625.823,
+        626.372,
+        625.488,
+        627.047,
+        625.782,
+        626.333,
+        627.015,
+        627.211,
+        629.314,
+        625.101,
+        626.625,
+        627.001,
+        626.902,
+        626.692,
+        626.634,
+        627.868,
+        627.113,
+        625.687,
+        626.628
+      ]
+    }
+  },
+  "throughput_hz": {
+    "L0_model": 1.596,
+    "L1_rust": 1.597,
+    "L2_python_api": 1.595
+  },
+  "diffs_ms": {
+    "L1-L0": -0.41,
+    "L2-L1": 0.63,
+    "L2-L0": 0.22
+  },
+  "correctness": {
+    "output_shape": [
+      10,
+      32
+    ],
+    "shape_ok": true,
+    "finite": true,
+    "L0_L1_max_diff": 0.20782470703125,
+    "L1_L2_max_diff": 0.0,
+    "cpu_fallback": "NO",
+    "required_stub_hits": 0,
+    "vs_baseline_golden": null
+  },
+  "fixed_input": {
+    "path": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/fixed_input/fixed_inputs_h10_t10.npz",
+    "sha256_32": "84fa1646eb951de2970a697508e0fe10",
+    "tokens_shape": [
+      10
+    ],
+    "rgb_shape": [
+      301056
+    ],
+    "noise_shape": [
+      10,
+      32
+    ],
+    "patches_shape": [
+      512,
+      588
+    ]
+  },
+  "gpu_pre": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 39,
+    "power_w": 22,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 68,
+    "mem_total_mib": 32768
+  },
+  "gpu_post": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 49,
+    "power_w": 43,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 14904,
+    "mem_total_mib": 32768
+  },
+  "wheel": {
+    "apxinf_py_so": "/home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/__init__.py",
+    "sha256_24": "2328a616eec98d4e4f29dd23"
+  },
+  "load_seconds": 299.4,
+  "eager_fallback_messages": 0
+}

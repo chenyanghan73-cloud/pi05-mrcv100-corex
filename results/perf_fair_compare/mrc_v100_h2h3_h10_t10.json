@@ -1,0 +1,193 @@
+{
+  "schema": "apxinf.corex.fair_compare.v2",
+  "group": "h2h3",
+  "protocol": {
+    "precision": "BF16",
+    "batch": 1,
+    "H": 10,
+    "T_tokens": 10,
+    "views": 2,
+    "image_size": 224,
+    "action_dim": 32,
+    "flow_steps": 10,
+    "warmup": 10,
+    "samples": 30,
+    "seed": 42,
+    "run_mode": "solo",
+    "concurrency": 1,
+    "websocket": false,
+    "mujoco": false,
+    "libero_worker": false,
+    "gpu_exclusive": true,
+    "execution": "steady-state Graph Replay (verified via 0 eager-fallback messages + timing signature)",
+    "layer_naming_note": "L0_model/L1_rust/L2_python_api are PROJECT HISTORICAL timing layers; ApxInf official benchmark layers are L1=bare model, L2=full policy, L3=websocket round trip. Numbering systems must not be mixed in reports."
+  },
+  "stack": "Python->PyO3->ApxInf Rust PI0.5->CoreX cuBLAS->MRC-V100",
+  "device": "cuda:0",
+  "corex_version": "4.4.0",
+  "official_reference": {
+    "device": "Jetson AGX Orin",
+    "precision": "BF16",
+    "p50_ms": 165.67,
+    "throughput_hz": 6.0,
+    "source": "ApxInf Gitee README (official public reference)"
+  },
+  "rust_benchmark_raw": {
+    "L0_model": {
+      "p50": 135.095085,
+      "p95": 136.32086700000002,
+      "mean": 135.07958820000002,
+      "std": 0.9412871892391993,
+      "min": 133.992669,
+      "max": 136.733351,
+      "n": 30
+    },
+    "L1_rust": {
+      "p50": 133.439686,
+      "p95": 135.176146,
+      "mean": 133.79248239999998,
+      "std": 0.8375328950694249,
+      "min": 132.96228,
+      "max": 135.531916,
+      "n": 30
+    }
+  },
+  "layers_ms": {
+    "L0_model": {
+      "p50": 135.095085,
+      "p95": 136.32086700000002,
+      "mean": 135.07958820000002,
+      "std": 0.9412871892391993,
+      "min": 133.992669,
+      "max": 136.733351,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L1_rust": {
+      "p50": 133.439686,
+      "p95": 135.176146,
+      "mean": 133.79248239999998,
+      "std": 0.8375328950694249,
+      "min": 132.96228,
+      "max": 135.531916,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L2_python_api": {
+      "p50": 133.12829699953,
+      "p95": 135.45651200001885,
+      "mean": 133.60769943334768,
+      "std": 0.8735149081483802,
+      "min": 132.9938700000639,
+      "max": 135.87504099996295,
+      "n": 30,
+      "samples_ms": [
+        133.133,
+        135.481,
+        132.994,
+        133.118,
+        133.107,
+        133.199,
+        133.109,
+        134.661,
+        135.457,
+        133.102,
+        133.097,
+        134.012,
+        134.383,
+        133.19,
+        133.093,
+        133.113,
+        133.124,
+        133.209,
+        133.062,
+        132.997,
+        133.101,
+        133.184,
+        133.103,
+        134.619,
+        135.2,
+        133.135,
+        133.134,
+        133.11,
+        133.128,
+        135.875
+      ]
+    }
+  },
+  "throughput_hz": {
+    "L0_model": 7.402,
+    "L1_rust": 7.494,
+    "L2_python_api": 7.512
+  },
+  "diffs_ms": {
+    "L1-L0": -1.66,
+    "L2-L1": -0.31,
+    "L2-L0": -1.97
+  },
+  "correctness": {
+    "output_shape": [
+      10,
+      32
+    ],
+    "shape_ok": true,
+    "finite": true,
+    "L0_L1_max_diff": 0.2366943359375,
+    "L1_L2_max_diff": 0.0,
+    "cpu_fallback": "NO",
+    "required_stub_hits": 0,
+    "vs_baseline_golden": {
+      "vs": "baseline L0 output (same fixed inputs)",
+      "max_abs_diff": 0.0283203125,
+      "mean_abs_diff": 0.0007823631167411804,
+      "cosine_similarity": 0.9999121546114214,
+      "pass_max_abs_le_0.01": false,
+      "pass_cosine_ge_0.9999": true
+    },
+    "L0_L1_note": "L0 (zero-patches input) vs L1 (random-rgb input) use DIFFERENT fixed inputs by design; a nonzero diff is expected. Same-path consistency = L1_L2_max_diff (identical inputs, expect 0.0); cross-group check = vs_baseline_golden (identical fixed inputs)."
+  },
+  "fixed_input": {
+    "path": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/fixed_input/fixed_inputs_h10_t10.npz",
+    "sha256_32": "84fa1646eb951de2970a697508e0fe10",
+    "tokens_shape": [
+      10
+    ],
+    "rgb_shape": [
+      301056
+    ],
+    "noise_shape": [
+      10,
+      32
+    ],
+    "patches_shape": [
+      512,
+      588
+    ]
+  },
+  "gpu_pre": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 40,
+    "power_w": 22,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 68,
+    "mem_total_mib": 32768
+  },
+  "gpu_post": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 52,
+    "power_w": 61,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 14904,
+    "mem_total_mib": 32768
+  },
+  "wheel": {
+    "apxinf_py_so": "/home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/__init__.py",
+    "sha256_24": "2328a616eec98d4e4f29dd23"
+  },
+  "load_seconds": 286.4,
+  "eager_fallback_messages": 0
+}

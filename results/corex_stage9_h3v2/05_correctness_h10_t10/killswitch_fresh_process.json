@@ -1,0 +1,10 @@
+{
+  "purpose": "V2-B wheel kill-switch proof (fresh process, env before import — static vision path captured into the graph)",
+  "wheel_sha256": "50896309c415a3d0c69de0015a7dc1973d9200ec5ab4d191915eeab249b4fc8b",
+  "kill_switch_env": "1 (set before apxinf import)",
+  "bit_exact_vs_baseline_golden": true,
+  "max_abs": 0.0,
+  "source": "killswitch_fresh_process.log (the first run crashed at the JSON save step due to an output-path bug AFTER printing the result; values transcribed from the log: 'kill-switch output vs baseline golden: bit_exact=True max_abs=0.0'; script path since fixed)",
+  "note": "replaces the invalid in-process check in run_correctness.py (graph caching makes the env change ineffective after the first capture — the in-process kill-switch run replayed the same V2-B graph and returned an identical output, max_abs 0.0185546875)",
+  "conclusion": "the V2-B wheel's static path and the H2 MQA kill-switch semantics are UNTOUCHED; the H10/T10 model error 0.0186 comes purely from the V2-B vision route"
+}

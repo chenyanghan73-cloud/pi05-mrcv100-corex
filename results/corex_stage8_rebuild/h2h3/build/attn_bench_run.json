@@ -1,0 +1,47 @@
+{
+  "denoise": {
+    "cross_path": {
+      "cosine": 0.9999966429141768,
+      "max_abs": 0.0000152587890625
+    },
+    "cublas_ms": 0.128312,
+    "shape": {
+      "head_dim": 256,
+      "heads": 8,
+      "key_tokens": 762,
+      "query_tokens": 50
+    },
+    "speedup": 15.172844316977368,
+    "static_ms": 1.9468580000000002
+  },
+  "prefix": {
+    "cross_path": {
+      "cosine": 0.9999965852018967,
+      "max_abs": 0.0000152587890625
+    },
+    "cublas_ms": 0.326751,
+    "shape": {
+      "head_dim": 256,
+      "heads": 8,
+      "key_tokens": 712,
+      "query_tokens": 712
+    },
+    "speedup": 50.16017089465679,
+    "static_ms": 16.389886
+  },
+  "vision_mha": {
+    "cross_path": {
+      "cosine": 0.9999983428301592,
+      "max_abs": 0.000030517578125
+    },
+    "cublas_ms": 0.25381299999999996,
+    "shape": {
+      "batches": 2,
+      "head_dim": 72,
+      "heads": 16,
+      "tokens_per_batch": 256
+    },
+    "speedup": 29.533286317091726,
+    "static_ms": 7.495932000000001
+  }
+}

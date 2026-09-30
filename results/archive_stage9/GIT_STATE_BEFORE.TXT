@@ -1,0 +1,51 @@
+GIT STATE BEFORE — Stage9 归档轮（2026-09-30，git 操作之前）
+
+====================================================================
+1. 工作目录 /home/as/AsTestLog/han_afp
+====================================================================
+pwd: /home/as/AsTestLog/han_afp
+
+$ git status --short
+fatal: 不是一个 git 仓库（或者直至挂载点 /home/as 的任何父目录）。
+停止在文件系统边界（未设置 GIT_DISCOVERY_ACROSS_FILESYSTEM）。
+
+→ 工作目录本身不是 git 仓库（docs/ results/ scripts/ 均未版本化）。
+→ 本机实际 git 仓库共 2 个：
+   - release/pi05_mrcv100_corex/.git   ← 本轮 Gitee 提交目标
+   - pi05_model/.git                    ← HF 模型镜像 clone（origin:
+     https://hf-mirror.com/lerobot/pi05_libero_base，14.5GB 权重，非提交目标）
+
+====================================================================
+2. Gitee 仓库 release/pi05_mrcv100_corex（提交目标）
+====================================================================
+pwd: /home/as/AsTestLog/han_afp/release/pi05_mrcv100_corex
+
+--- branch ---
+main
+
+--- HEAD ---
+e0278614fef3fb09f5168f2d1f5d45d90b42b438
+
+--- remote -v ---
+origin	git@gitee.com:han-cheengyang/pi05-mrcv100-corex.git (fetch)
+origin	git@gitee.com:han-cheengyang/pi05-mrcv100-corex.git (push)
+
+--- log -5 --oneline ---
+e027861 libero10: formal 500-episode evaluation - 90.2% success, 0 infra errors, 3-caliber latency report, sha256 integrity seal
+7ee7bc7 docs: add full per-layer (p50/p95/mean/std/min/max) ApxInf 3-round and PyTorch L0/L1/L2 tables to README
+6dfd11c docs: add official PI0.5 benchmark results to README
+38ee5b8 Initial PI0.5 MRC-V100 CoreX validation release
+
+--- status --short ---
+（空 → working tree clean，无未跟踪/未提交内容）
+
+--- 已跟踪结构（38 个文件）---
+results(19)  docs(7)  scripts(4)  patches(2)  env(2)
+THIRD_PARTY_NOTICES.md  README.md  LICENSE  .gitignore
+
+结论：
+- remote 已配置为 Gitee（SSH），未做任何修改；
+- 归档前状态 clean；上一次提交 2026-09-29 09:44（Stage8 重建轮与 Stage9 内容均未入库）；
+- 本轮按 runbook §十九 把归档内容复制进该仓库后 add/commit/push。
+（详细文件清单见 git_release_repo_files.txt）
+====================================================================

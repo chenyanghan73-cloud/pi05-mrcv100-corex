@@ -1,0 +1,83 @@
+--- pre/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 20:06:17.303139526 +0800
++++ post/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 20:40:01.323963427 +0800
+@@ -1648,6 +1648,46 @@
+     ))
+ }
+ 
++// Stage9 PHASE B (runbook §12) — env-gated dump of the real vision MHA layer
++// tensors. Active ONLY when APXINF_STAGE9_DUMP_MHA is set to a directory; the
++// probe wheel is never used for formal measurements. The host copy goes
++// through cudaDeviceSynchronize, which invalidates CUDA graph capture and
++// forces the runner's designed eager fallback (numerically identical to
++// replay by contract), so the dump always observes a real execution.
++#[cfg(all(feature = "corex", not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100))))]
++fn stage9_dump_tensor(
++    t: &Tensor,
++    path: &str,
++) -> std::result::Result<(), String> {
++    use std::io::Write;
++    let host = crate::transfers::to_cpu(t).map_err(|e| e.to_string())?;
++    let bytes = host
++        .storage()
++        .as_cpu()
++        .ok_or_else(|| "expected CPU storage".to_string())?;
++    let mut f = std::fs::File::create(path).map_err(|e| e.to_string())?;
++    f.write_all(bytes).map_err(|e| e.to_string())?;
++    Ok(())
++}
++
++#[cfg(all(feature = "corex", not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100))))]
++fn stage9_mha_capture(idx: usize, tag: &str, tensors: &[(&str, &Tensor)]) {
++    let Ok(dir) = std::env::var("APXINF_STAGE9_DUMP_MHA") else {
++        return;
++    };
++    let _ = std::fs::create_dir_all(&dir);
++    for (name, t) in tensors {
++        let path = format!("{dir}/mha_{idx:03}_{tag}_{name}.bin");
++        let shape = t.shape().dims();
++        match stage9_dump_tensor(t, &path) {
++            Ok(()) => eprintln!(
++                "[stage9-dump] {tag} idx={idx:03} {name} shape={shape:?} -> {path}"
++            ),
++            Err(e) => eprintln!("[stage9-dump] {tag} idx={idx:03} {name} FAILED: {e}"),
++        }
++    }
++}
++
+ pub fn mha_bf16(
+     ctx: &CudaContext,
+     q: &Tensor,
+@@ -1670,6 +1710,14 @@
+             "static inference BF16 MHA shape mismatch".into(),
+         ));
+     }
++    #[cfg(all(feature = "corex", not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100))))]
++    let stage9_idx = {
++        use std::sync::atomic::{AtomicUsize, Ordering};
++        static CALL: AtomicUsize = AtomicUsize::new(0);
++        CALL.fetch_add(1, Ordering::SeqCst)
++    };
++    #[cfg(all(feature = "corex", not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100))))]
++    stage9_mha_capture(stage9_idx, "in", &[("q", q), ("k", k), ("v", v)]);
+     #[cfg(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100))]
+     {
+         return fa2_attention(
+@@ -1754,12 +1802,16 @@
+         .map_err(Error::Cuda)?;
+     }
+     #[cfg(not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100)))]
+-    Ok(make_gpu_tensor(
++    let out = make_gpu_tensor(
+         q.shape().clone(),
+         DType::BF16,
+         ctx.device_id(),
+         output,
+-    ))
++    );
++    #[cfg(all(feature = "corex", not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100))))]
++    stage9_mha_capture(stage9_idx, "out", &[("out", &out)]);
++    #[cfg(not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100)))]
++    Ok(out)
+ }
+ 
+ pub fn segmented_mha_bf16(

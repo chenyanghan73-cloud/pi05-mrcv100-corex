@@ -1,0 +1,36 @@
+--- results/corex_stage8_rebuild/h2/source_diff/pre_h2/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 10:54:12.171814004 +0800
++++ results/corex_stage8_rebuild/h2/source_diff/post_h2/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 10:54:40.863722616 +0800
+@@ -1492,7 +1492,7 @@
+     Ok(None)
+ }
+ 
+-#[cfg(apxinf_cutlass_fmha)]
++#[cfg(any(apxinf_cutlass_fmha, feature = "corex"))]
+ fn cublas_mqa_bf16(
+     ctx: &CudaContext,
+     q: &Tensor,
+@@ -1562,6 +1562,24 @@
+     {
+         return cublas_mqa_bf16(ctx, q, k, v, key_tokens);
+     }
++    #[cfg(feature = "corex")]
++    {
++        // Stage8 H2 (reconstructed per results/corex_stage8 evidence):
++        // route CoreX MQA attention through the cuBLAS-decomposed adapter
++        // (scores GEMM + row softmax + AV GEMM — same attention math via
++        // vendor GEMMs). Keys are limited to kSoftmaxMaxCols (1024,
++        // kernels/custom/attention.cuh); any failure falls back to the
++        // original static kernel below. Env kill-switch
++        // APXINF_COREX_STATIC_ATTN=1 restores the static path.
++        let force_static = std::env::var("APXINF_COREX_STATIC_ATTN")
++            .map(|v| v == "1")
++            .unwrap_or(false);
++        if !force_static && key_tokens <= 1024 {
++            if let Ok(output) = cublas_mqa_bf16(ctx, q, k, v, key_tokens) {
++                return Ok(output);
++            }
++        }
++    }
+     #[cfg(all(not(apxinf_fa2_sm80), not(apxinf_cutlass_fmha)))]
+     let output = output_buffer(ctx, q.size_in_bytes())?;
+     #[cfg(all(not(apxinf_fa2_sm80), not(apxinf_cutlass_fmha)))]

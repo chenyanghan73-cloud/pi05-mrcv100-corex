@@ -1,0 +1,25 @@
+# environment.txt — baseline official-shape recheck
+date: 2026-09-29 19:20:03
+host: Linux as-pc 5.4.18-85-generic #74-KYLINOS SMP Fri Mar 24 11:20:19 UTC 2023 aarch64 aarch64 aarch64 GNU/Linux
+corex: /usr/local/corex-4.4.0 (IX-ML 4.4.0, Driver 4.4.0, CUDA 10.2 per ixsmi)
+python: Python 3.12.13
+venv: /home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv
+checkpoint: /home/as/AsTestLog/han_afp/pi05_model
+
+## ixsmi post-run snapshot
+Timestamp    Tue Sep 29 19:20:03 2026
++--------------------------------------------------------------------------------+
+|  IX-ML: 4.4.0            Driver Version: 4.4.0          CUDA Version: 10.2     |
+|----------------------------------+----------------------+----------------------|
+| GPU  Name                        | Bus-Id               | Clock-SM  Clock-Mem  |
+| Fan  Temp  Perf    Pwr:Usage/Cap |      Memory-Usage    | GPU-Util  Compute M. |
+|==================================+======================+======================|
+| 0    MRC-V100-0x19               | 00000000:11:00.0     | 1000MHz   1600MHz    |
+| N/A  40C   P0       22W / N/A    | 68MiB / 32768MiB     | 0%        Default    |
++----------------------------------+----------------------+----------------------+
+
+
+## execution command
+PYTHONPATH=$PWD/results/baseline_official_shape_recheck/baseline_pkg LD_LIBRARY_PATH=/usr/local/corex-4.4.0/lib64 ApxInf-main/ApxInf-main/.venv/bin/python scripts/baseline_recheck_bench.py --H 10 --samples 30 --log results/baseline_official_shape_recheck/benchmark.log
+
+## pip freeze (venv)

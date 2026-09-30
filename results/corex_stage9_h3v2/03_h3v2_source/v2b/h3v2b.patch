@@ -1,0 +1,326 @@
+--- pre/crates/apxinf-cuda/adapters/cublas_adapter.cu	2026-09-29 20:41:26.244315579 +0800
++++ post/crates/apxinf-cuda/adapters/cublas_adapter.cu	2026-09-29 20:50:23.267923280 +0800
+@@ -132,3 +132,219 @@
+       APXINF_CUBLAS_GEMM_COMPUTE_TYPE, CUBLAS_GEMM_DEFAULT);
+   return static_cast<int>(status);
+ }
++
++// Stage9 H3-v2 (V2-B, runbook corex (1).txt §14-§15): batched cuBLAS MHA
++// with an all-FP32 attention interior. Same math and same BF16 operand
++// boundary as the static kernel (BF16 Q/K/V in, BF16 out); the two
++// intermediate BF16 round-trips of the old H3-v1 adapter are removed:
++//   scores GEMM : BF16 K^T x BF16 Q -> FP32 logits  (probe combo B)
++//   softmax     : FP32 in -> FP32 out (separate probs buffer)
++//   AV GEMM     : FP32 V x FP32 probs -> FP32 out   (probe combo C)
++//   V / output  : elementwise BF16<->FP32 converts (exact widening / RNE)
++// Evidence: 02_microprobe/H3_V1_ERROR_DECOMPOSITION.{json,md} — on the real
++// H10/T10 vision tensors the probabilities BF16 store, not the logits
++// store, dominates the error (per-layer worst vs static: v1 6.25e-2,
++// v2a logits-only 6.25e-2, v2b all-FP32 7.8e-3); 02_microprobe/
++// cublas_fp32_logits_probe.json — combos B/C SUPPORTED (D/E NOT, no silent
++// fallback), v2b-class pipeline timing ~v1.
++thread_local cublasHandle_t g_mha_blas = nullptr;
++thread_local float* g_mha_logits = nullptr;   // batches*heads*tpb^2
++thread_local float* g_mha_probs = nullptr;    // batches*heads*tpb^2
++thread_local float* g_mha_v_f32 = nullptr;    // total*heads*head_dim
++thread_local float* g_mha_out_f32 = nullptr;  // total*heads*head_dim
++thread_local size_t g_mha_logits_elems = 0;
++thread_local size_t g_mha_qkv_elems = 0;
++
++cublasStatus_t initialize_mha(size_t logits_elems, size_t qkv_elems) {
++  if (g_mha_blas == nullptr) {
++    cublasStatus_t status = cublasCreate(&g_mha_blas);
++    if (status != CUBLAS_STATUS_SUCCESS) return status;
++  }
++  if (logits_elems > g_mha_logits_elems) {
++    if (g_mha_logits != nullptr) cudaFree(g_mha_logits);
++    if (g_mha_probs != nullptr) cudaFree(g_mha_probs);
++    cudaError_t e = cudaMalloc(&g_mha_logits, logits_elems * sizeof(float));
++    if (e != cudaSuccess) {
++      g_mha_logits = nullptr;
++      g_mha_probs = nullptr;
++      g_mha_logits_elems = 0;
++      return CUBLAS_STATUS_ALLOC_FAILED;
++    }
++    e = cudaMalloc(&g_mha_probs, logits_elems * sizeof(float));
++    if (e != cudaSuccess) {
++      cudaFree(g_mha_logits);
++      g_mha_logits = nullptr;
++      g_mha_probs = nullptr;
++      g_mha_logits_elems = 0;
++      return CUBLAS_STATUS_ALLOC_FAILED;
++    }
++    g_mha_logits_elems = logits_elems;
++  }
++  if (qkv_elems > g_mha_qkv_elems) {
++    if (g_mha_v_f32 != nullptr) cudaFree(g_mha_v_f32);
++    if (g_mha_out_f32 != nullptr) cudaFree(g_mha_out_f32);
++    cudaError_t e = cudaMalloc(&g_mha_v_f32, qkv_elems * sizeof(float));
++    if (e != cudaSuccess) {
++      g_mha_v_f32 = nullptr;
++      g_mha_out_f32 = nullptr;
++      g_mha_qkv_elems = 0;
++      return CUBLAS_STATUS_ALLOC_FAILED;
++    }
++    e = cudaMalloc(&g_mha_out_f32, qkv_elems * sizeof(float));
++    if (e != cudaSuccess) {
++      cudaFree(g_mha_v_f32);
++      g_mha_v_f32 = nullptr;
++      g_mha_out_f32 = nullptr;
++      g_mha_qkv_elems = 0;
++      return CUBLAS_STATUS_ALLOC_FAILED;
++    }
++    g_mha_qkv_elems = qkv_elems;
++  }
++  return CUBLAS_STATUS_SUCCESS;
++}
++
++// FP32 in -> FP32 out row softmax, warp-per-row — structure identical to
++// softmax_scalar_bf16_kernel (kernels/custom/attention.cuh); FP32 internal
++// arithmetic preserved end to end (no BF16 store of the probabilities).
++__global__ void mha_softmax_f32_kernel(
++    const float* __restrict__ in, float* __restrict__ out,
++    int rows, int cols) {
++  constexpr int kIters = 32;  // kSoftmaxMaxCols / 32
++  int lane = threadIdx.x;
++  int row = blockIdx.x;
++  if (row >= rows) return;
++  const float* source = in + static_cast<int64_t>(row) * cols;
++  float* dest = out + static_cast<int64_t>(row) * cols;
++  float values[kIters];
++  float maximum = -1.0e30f;
++#pragma unroll
++  for (int iteration = 0; iteration < kIters; ++iteration) {
++    int col = iteration * 32 + lane;
++    float value = col < cols ? source[col] : -1.0e30f;
++    values[iteration] = value;
++    maximum = fmaxf(maximum, value);
++  }
++  maximum = warp_max(maximum);
++  float sum = 0.0f;
++#pragma unroll
++  for (int iteration = 0; iteration < kIters; ++iteration) {
++    values[iteration] = __expf(values[iteration] - maximum);
++    sum += values[iteration];
++  }
++  sum = warp_sum_all(sum);
++  float inverse = 1.0f / sum;
++#pragma unroll
++  for (int iteration = 0; iteration < kIters; ++iteration) {
++    int col = iteration * 32 + lane;
++    if (col < cols) {
++      dest[col] = values[iteration] * inverse;
++    }
++  }
++}
++
++__global__ void mha_bf16_to_f32_kernel(
++    const __nv_bfloat16* __restrict__ in, float* __restrict__ out,
++    long long n) {
++  long long i = static_cast<long long>(blockIdx.x) * blockDim.x + threadIdx.x;
++  if (i < n) out[i] = __bfloat162float(in[i]);
++}
++
++__global__ void mha_f32_to_bf16_kernel(
++    const float* __restrict__ in, __nv_bfloat16* __restrict__ out,
++    long long n) {
++  long long i = static_cast<long long>(blockIdx.x) * blockDim.x + threadIdx.x;
++  if (i < n) out[i] = __float2bfloat16(in[i]);
++}
++
++extern "C" int apxinf_static_cublas_mha_bf16(
++    const void* q, const void* k, const void* v, void* output,
++    int tokens_per_batch, int batches, int heads, int head_dim,
++    cudaStream_t stream) {
++  if (q == nullptr || k == nullptr || v == nullptr || output == nullptr ||
++      tokens_per_batch <= 0 || tokens_per_batch > kSoftmaxMaxCols ||
++      batches <= 0 || heads <= 0 || head_dim <= 0) {
++    return static_cast<int>(CUBLAS_STATUS_INVALID_VALUE);
++  }
++  const int tpb = tokens_per_batch;
++  const size_t logits_elems =
++      static_cast<size_t>(batches) * heads * tpb * tpb;
++  const size_t qkv_elems =
++      static_cast<size_t>(batches) * tpb * heads * head_dim;
++  cublasStatus_t status = initialize_mha(logits_elems, qkv_elems);
++  if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++  status = cublasSetStream(g_mha_blas, stream);
++  if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++
++  const int ld = heads * head_dim;
++  const auto* qp = static_cast<const __nv_bfloat16*>(q);
++  const auto* kp = static_cast<const __nv_bfloat16*>(k);
++  const auto* vp = static_cast<const __nv_bfloat16*>(v);
++  auto* op = static_cast<__nv_bfloat16*>(output);
++
++  // V -> FP32 (exact widening; the AV GEMM requires both operands FP32 —
++  // the mixed BF16 x FP32 combo is UNSUPPORTED per the microprobe).
++  {
++    const long long n = static_cast<long long>(qkv_elems);
++    const int blocks = static_cast<int>((n + 255) / 256);
++    mha_bf16_to_f32_kernel<<<blocks, 256, 0, stream>>>(vp, g_mha_v_f32, n);
++    if (cudaPeekAtLastError() != cudaSuccess) {
++      return static_cast<int>(CUBLAS_STATUS_EXECUTION_FAILED);
++    }
++  }
++
++  const float attention_scale = rsqrtf(static_cast<float>(head_dim));
++  const float zero = 0.0f;
++  for (int view = 0; view < batches; ++view) {
++    const auto* k_view = kp + static_cast<int64_t>(view) * tpb * ld;
++    const auto* q_view = qp + static_cast<int64_t>(view) * tpb * ld;
++    float* logits_view =
++        g_mha_logits + static_cast<int64_t>(view) * heads * tpb * tpb;
++    // scores (head-batched): S = scale * Q . K^T per (view, head), FP32 C
++    status = cublasGemmStridedBatchedEx(
++        g_mha_blas, CUBLAS_OP_T, CUBLAS_OP_N,
++        tpb, tpb, head_dim, &attention_scale,
++        k_view, CUDA_R_16BF, ld, head_dim,
++        q_view, CUDA_R_16BF, ld, head_dim,
++        &zero, logits_view, CUDA_R_32F, tpb,
++        static_cast<long long>(tpb) * tpb, heads,
++        APXINF_CUBLAS_GEMM_COMPUTE_TYPE, CUBLAS_GEMM_DEFAULT);
++    if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++  }
++
++  const int rows = batches * heads * tpb;
++  mha_softmax_f32_kernel<<<rows, 32, 0, stream>>>(
++      g_mha_logits, g_mha_probs, rows, tpb);
++  if (cudaPeekAtLastError() != cudaSuccess) {
++    return static_cast<int>(CUBLAS_STATUS_EXECUTION_FAILED);
++  }
++
++  const float one = 1.0f;
++  for (int view = 0; view < batches; ++view) {
++    const float* v_view = g_mha_v_f32 + static_cast<int64_t>(view) * tpb * ld;
++    const float* probs_view =
++        g_mha_probs + static_cast<int64_t>(view) * heads * tpb * tpb;
++    float* o_view = g_mha_out_f32 + static_cast<int64_t>(view) * tpb * ld;
++    // AV (head-batched): O = P . V per (view, head), all-FP32 operands
++    status = cublasGemmStridedBatchedEx(
++        g_mha_blas, CUBLAS_OP_N, CUBLAS_OP_N,
++        head_dim, tpb, tpb, &one,
++        v_view, CUDA_R_32F, ld, head_dim,
++        probs_view, CUDA_R_32F, tpb, static_cast<long long>(tpb) * tpb,
++        &zero, o_view, CUDA_R_32F, ld, head_dim, heads,
++        APXINF_CUBLAS_GEMM_COMPUTE_TYPE, CUBLAS_GEMM_DEFAULT);
++    if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++  }
++
++  // FP32 -> BF16 output store (single rounding, same as the static
++  // kernel's output write).
++  {
++    const long long n = static_cast<long long>(qkv_elems);
++    const int blocks = static_cast<int>((n + 255) / 256);
++    mha_f32_to_bf16_kernel<<<blocks, 256, 0, stream>>>(g_mha_out_f32, op, n);
++    if (cudaPeekAtLastError() != cudaSuccess) {
++      return static_cast<int>(CUBLAS_STATUS_EXECUTION_FAILED);
++    }
++  }
++  return static_cast<int>(status);
++}
++
+--- pre/crates/apxinf-cuda/src/ffi/cublas.rs	2026-09-29 20:41:26.264315662 +0800
++++ post/crates/apxinf-cuda/src/ffi/cublas.rs	2026-09-29 20:50:23.271923419 +0800
+@@ -132,6 +132,17 @@
+         head_dim: i32,
+         stream: cudaStream_t,
+     ) -> cublasStatus_t;
++    pub fn apxinf_static_cublas_mha_bf16(
++        q: *const c_void,
++        k: *const c_void,
++        v: *const c_void,
++        output: *mut c_void,
++        tokens_per_batch: i32,
++        batches: i32,
++        heads: i32,
++        head_dim: i32,
++        stream: cudaStream_t,
++    ) -> cublasStatus_t;
+ }
+ 
+ /// Check a cuBLAS call.
+--- pre/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 20:41:26.268315679 +0800
++++ post/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 20:50:23.275923558 +0800
+@@ -1524,6 +1524,41 @@
+     ))
+ }
+ 
++// Stage9 H3-v2 (V2-B): route a vision MHA through the cuBLAS-decomposed
++// adapter with an all-FP32 attention interior (FP32 logits workspace +
++// FP32 probabilities + FP32 AV GEMM; BF16 operands in/out unchanged).
++#[cfg(any(apxinf_cutlass_fmha, feature = "corex"))]
++fn cublas_mha_bf16(
++    ctx: &CudaContext,
++    q: &Tensor,
++    k: &Tensor,
++    v: &Tensor,
++    tokens_per_batch: usize,
++) -> Result<Tensor> {
++    let shape = q.shape().dims();
++    let output = output_buffer(ctx, q.size_in_bytes())?;
++    let status = unsafe {
++        ffi::apxinf_static_cublas_mha_bf16(
++            gpu_ptr(q)?,
++            gpu_ptr(k)?,
++            gpu_ptr(v)?,
++            output.ptr(),
++            tokens_per_batch as i32,
++            (shape[0] / tokens_per_batch) as i32,
++            shape[1] as i32,
++            shape[2] as i32,
++            ctx.stream().handle(),
++        )
++    };
++    ffi::check_cublas(status).map_err(Error::Cuda)?;
++    Ok(make_gpu_tensor(
++        q.shape().clone(),
++        DType::BF16,
++        ctx.device_id(),
++        output,
++    ))
++}
++
+ pub fn mqa_bf16(
+     ctx: &CudaContext,
+     q: &Tensor,
+@@ -1736,6 +1771,27 @@
+             ));
+         }
+     }
++    #[cfg(feature = "corex")]
++    {
++        // Stage9 H3-v2 (V2-B): route CoreX vision MHA through the
++        // cuBLAS-decomposed adapter with an all-FP32 attention interior —
++        // per-view head-batched strided GEMMs (FP32 logits / FP32 AV) +
++        // an FP32 row softmax. Same attention math and same BF16 operand
++        // boundary as the static kernel; the old H3-v1 intermediate BF16
++        // round-trips are removed (evidence:
++        // results/corex_stage9_h3v2/02_microprobe/). tokens_per_batch is
++        // limited to kSoftmaxMaxCols (1024); any failure falls back to the
++        // original static kernel below. Env kill-switch
++        // APXINF_COREX_STATIC_ATTN=1 restores the static path.
++        let force_static = std::env::var("APXINF_COREX_STATIC_ATTN")
++            .map(|v| v == "1")
++            .unwrap_or(false);
++        if !force_static && tokens_per_batch <= 1024 {
++            if let Ok(output) = cublas_mha_bf16(ctx, q, k, v, tokens_per_batch) {
++                return Ok(output);
++            }
++        }
++    }
+     #[cfg(not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100)))]
+     let output = output_buffer(ctx, q.size_in_bytes())?;
+     #[cfg(not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100)))]
+--- pre/crates/apxinf-model/Cargo.toml	2026-09-29 20:41:26.280315728 +0800
++++ post/crates/apxinf-model/Cargo.toml	2026-09-29 20:50:23.279923697 +0800
+@@ -61,5 +61,9 @@
+ required-features = ["cuda"]
+ 
+ [[example]]
++name = "pi05_stage9_mha_probe"
++required-features = ["cuda"]
++
++[[example]]
+ name = "pi05_corex_validate"
+ required-features = ["cuda"]

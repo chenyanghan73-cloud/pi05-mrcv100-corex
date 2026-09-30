@@ -1,0 +1,160 @@
+{
+  "schema": "apxinf.corex.h2_real_t49.v1",
+  "mode": "static",
+  "kill_switch_env": "1",
+  "protocol": {
+    "precision": "BF16",
+    "batch": 1,
+    "H": 10,
+    "T_tokens": 49,
+    "views": 2,
+    "image_size": 224,
+    "action_dim": 32,
+    "flow_steps": 10,
+    "warmup": 10,
+    "samples": 30,
+    "seed": 0,
+    "run_mode": "solo",
+    "concurrency": 1,
+    "websocket": false,
+    "mujoco": false,
+    "libero_worker": false,
+    "gpu_exclusive": true,
+    "prompt": "put both the alphabet soup and the tomato sauce in the basket",
+    "discrete_state": true,
+    "state_dim": 8,
+    "warmup_note": "historical audit Test B2 used warmup=5; warmup is outside every timed region so steady-state p50 is comparable"
+  },
+  "stack": "Python->PyO3->ApxInf Rust PI0.5->CoreX->MRC-V100",
+  "device": "cuda:0",
+  "corex_version": "4.4.0",
+  "historical_baseline_t49_reference": {
+    "source": "results/l0_latency_audit/libero_model_real_prompt_strict_l0.json",
+    "strict_l0_p50_ms": 661.420199,
+    "config": "H=10 token_count=49 warmup=5 samples=30 solo (H2 OFF)"
+  },
+  "layers_ms": {
+    "L0_model": {
+      "p50": 660.5830000000001,
+      "p95": 663.3819199999999,
+      "mean": 661.1778129000002,
+      "std": 1.1680243029301878,
+      "min": 659.844057,
+      "max": 663.989591,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L1_rust": {
+      "p50": 660.140432,
+      "p95": 662.7230790000001,
+      "mean": 660.7566396666667,
+      "std": 1.902149469472375,
+      "min": 658.672858,
+      "max": 668.289125,
+      "n": 30,
+      "samples_ms": []
+    },
+    "L2_python_api": {
+      "p50": 660.3079540000181,
+      "p95": 662.429283001984,
+      "mean": 660.5261182669589,
+      "std": 1.0290169111499907,
+      "min": 659.1324440014432,
+      "max": 662.7167229999031,
+      "n": 30,
+      "samples_ms": [
+        660.754,
+        659.256,
+        659.295,
+        661.615,
+        662.5,
+        659.924,
+        659.684,
+        660.308,
+        659.778,
+        661.451,
+        659.461,
+        660.597,
+        661.345,
+        662.429,
+        659.77,
+        659.911,
+        660.861,
+        662.717,
+        660.153,
+        659.342,
+        659.823,
+        660.852,
+        659.132,
+        661.735,
+        659.481,
+        660.704,
+        661.554,
+        661.243,
+        660.76,
+        659.349
+      ]
+    }
+  },
+  "throughput_hz": {
+    "L0_model": 1.514,
+    "L1_rust": 1.515,
+    "L2_python_api": 1.514
+  },
+  "integrity": {
+    "output_shape": [
+      10,
+      32
+    ],
+    "shape_ok": true,
+    "finite": true
+  },
+  "fixed_input": {
+    "path": "/home/as/AsTestLog/han_afp/results/corex_h2_real_validation/real_t49/fixed_inputs_real_t49.npz",
+    "sha256": "23dae6ebf54ef04d470735214aca7ff3f6b0b5408a169f02a904da5a768608ec",
+    "tokens_shape": [
+      49
+    ],
+    "rgb_shape": [
+      2,
+      224,
+      224,
+      3
+    ],
+    "noise_shape": [
+      10,
+      32
+    ],
+    "patches_shape": [
+      512,
+      588
+    ]
+  },
+  "output_npz": "/home/as/AsTestLog/han_afp/results/corex_h2_real_validation/real_t49/static_reference_t49_output.npz",
+  "gpu_pre": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 41,
+    "power_w": 23,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 68,
+    "mem_total_mib": 32768
+  },
+  "gpu_post": {
+    "tool": "ixsmi (CoreX 4.4.0)",
+    "sm_clock_mhz": 1000,
+    "mem_clock_mhz": 1600,
+    "temp_c": 50,
+    "power_w": 42,
+    "gpu_util_pct": 0,
+    "mem_used_mib": 15058,
+    "mem_total_mib": 32768
+  },
+  "wheel": {
+    "apxinf_py_so": "/home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/__init__.py",
+    "sha256": "2328a616eec98d4e4f29dd23a463d2aa3e30caa65767fe83143de8aca05b2fdb"
+  },
+  "load_seconds": 316.0,
+  "eager_fallback_messages": 0
+}

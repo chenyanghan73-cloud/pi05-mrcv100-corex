@@ -1,0 +1,255 @@
+{
+  "layers": 27,
+  "per_layer": [
+    {
+      "cross_path": {
+        "cosine": 0.9999999995733809,
+        "max_abs": 0.00048828125
+      },
+      "cublas_v2b_ms": 0.333846,
+      "layer": 27,
+      "static_ms": 7.5197709999999995
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999987808738,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.33659500000000003,
+      "layer": 28,
+      "static_ms": 7.522125
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999998882713,
+        "max_abs": 0.0009765625
+      },
+      "cublas_v2b_ms": 0.335241,
+      "layer": 29,
+      "static_ms": 7.544917
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999997951512,
+        "max_abs": 0.0009765625
+      },
+      "cublas_v2b_ms": 0.335179,
+      "layer": 30,
+      "static_ms": 7.525167
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999995901097,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.32799100000000003,
+      "layer": 31,
+      "static_ms": 7.499603
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999996282063,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.32763699999999996,
+      "layer": 32,
+      "static_ms": 7.5189580000000005
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999996454536,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.321679,
+      "layer": 33,
+      "static_ms": 7.51177
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999985563528,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.333637,
+      "layer": 34,
+      "static_ms": 7.512874
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999990933411,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.32561599999999996,
+      "layer": 35,
+      "static_ms": 7.494436
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999997051133,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.32567799999999997,
+      "layer": 36,
+      "static_ms": 7.480935000000001
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999992007186,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.32549100000000003,
+      "layer": 37,
+      "static_ms": 7.481622000000001
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999984814195,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.328679,
+      "layer": 38,
+      "static_ms": 7.482039
+    },
+    {
+      "cross_path": {
+        "cosine": 0.999999999322226,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.328262,
+      "layer": 39,
+      "static_ms": 7.469142
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999993280687,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.32788700000000004,
+      "layer": 40,
+      "static_ms": 7.479393
+    },
+    {
+      "cross_path": {
+        "cosine": 0.99999999944712,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.325637,
+      "layer": 41,
+      "static_ms": 7.4916849999999995
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999992042019,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.324491,
+      "layer": 42,
+      "static_ms": 7.465017
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999999329331,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.359492,
+      "layer": 43,
+      "static_ms": 7.468808
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999999123679,
+        "max_abs": 0.001953125
+      },
+      "cublas_v2b_ms": 0.332303,
+      "layer": 44,
+      "static_ms": 7.516623
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999996822396,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.329428,
+      "layer": 45,
+      "static_ms": 7.4812259999999995
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999990436327,
+        "max_abs": 0.0078125
+      },
+      "cublas_v2b_ms": 0.32388700000000004,
+      "layer": 46,
+      "static_ms": 7.479705
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999997293989,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.32394900000000004,
+      "layer": 47,
+      "static_ms": 7.46362
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999994733129,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.325345,
+      "layer": 48,
+      "static_ms": 7.468141999999999
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999996249102,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.326616,
+      "layer": 49,
+      "static_ms": 7.482851
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999995949007,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.325303,
+      "layer": 50,
+      "static_ms": 7.484538
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999997424578,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.320949,
+      "layer": 51,
+      "static_ms": 7.4718290000000005
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999997842715,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.32109499999999996,
+      "layer": 52,
+      "static_ms": 7.471371
+    },
+    {
+      "cross_path": {
+        "cosine": 0.9999999998099109,
+        "max_abs": 0.00390625
+      },
+      "cublas_v2b_ms": 0.324157,
+      "layer": 53,
+      "static_ms": 7.464661
+    }
+  ],
+  "purpose": "Stage9 H3-v2 V2-B kernel A/B on REAL captured vision tensors",
+  "source": "/home/as/AsTestLog/han_afp/results/corex_stage9_h3v2/02_microprobe/captured",
+  "static_total_ms": 202.25282800000002,
+  "static_vs_captured_bitwise": "identical (checked per element)",
+  "v2b_total_ms": 8.87607,
+  "worst_cross_cosine": 0.9999999984814195,
+  "worst_cross_max_abs": 0.0078125
+}

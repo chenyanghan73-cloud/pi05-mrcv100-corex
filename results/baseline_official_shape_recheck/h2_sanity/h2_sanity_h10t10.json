@@ -1,0 +1,44 @@
+{
+  "purpose": "H2 sanity after baseline recheck (Restore Point B intact)",
+  "library": {
+    "apxinf_py_so": "/home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/apxinf_py.cpython-312-aarch64-linux-gnu.so",
+    "sha256": "edca65afbe74be9b30276ecec7ff5788b43ccc5b3790a1529a95540f81550b3b",
+    "h2_route_marker_occurrences": 1,
+    "APXINF_COREX_STATIC_ATTN_env": null
+  },
+  "fixed_input": {
+    "path": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/fixed_input/fixed_inputs_h10_t10.npz",
+    "sha256": "84fa1646eb951de2970a697508e0fe10a7bd5d541572480db1b3a1187c287ea0",
+    "reused_read_only": true
+  },
+  "benchmark": {
+    "warmup": 10,
+    "samples": 10,
+    "L0_model": {
+      "p50": 328.92139,
+      "p95": 329.17368200000004,
+      "mean": 329.2184788,
+      "std": 0.7449989878057207,
+      "min": 328.79214,
+      "max": 331.428004,
+      "n": 10
+    }
+  },
+  "reference": {
+    "perf_fair_h2_L0_p50_ms": 329.37,
+    "revalidation_L0_p50_ms": 329.21,
+    "tolerance_pct": 5.0
+  },
+  "L0_p50_ms": 328.92139,
+  "diff_vs_ref_pct": -0.14,
+  "correctness": {
+    "output_shape": [
+      10,
+      32
+    ],
+    "shape_ok": true,
+    "finite": true
+  },
+  "load_seconds": 283.6,
+  "pass": true
+}

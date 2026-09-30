@@ -1,0 +1,29 @@
+# PHASE A environment freeze — 2026-09-29 10:43:24
+date:      2026年 09月 29日 星期二 10:43:24 CST
+pwd:       /home/as/AsTestLog/han_afp
+uname:     Linux as-pc 5.4.18-85-generic #74-KYLINOS SMP Fri Mar 24 11:20:19 UTC 2023 aarch64 aarch64 aarch64 GNU/Linux
+git:       fatal: 不是一个 git 仓库（或者直至挂载点 /home/as 的任何父目录）   (NOT a git repo => file-level backups)
+rustc:     rustc 1.98.1 (48a229cea 2026-09-01)
+cargo:     cargo 1.98.1 (797e8a9bc 2026-08-05)
+python:    Python 3.12.13
+corex:     /usr/local/corex-4.4.0 (CUDA 10.2 API level)
+run env:   LD_LIBRARY_PATH=/usr/local/corex-4.4.0/lib64
+checkpoint: /home/as/AsTestLog/han_afp/pi05_model/model.safetensors
+gpu:
+Timestamp    Tue Sep 29 10:43:24 2026
++--------------------------------------------------------------------------------+
+|  IX-ML: 4.4.0            Driver Version: 4.4.0          CUDA Version: 10.2     |
+|----------------------------------+----------------------+----------------------|
+| GPU  Name                        | Bus-Id               | Clock-SM  Clock-Mem  |
+| Fan  Temp  Perf    Pwr:Usage/Cap |      Memory-Usage    | GPU-Util  Compute M. |
+|==================================+======================+======================|
+| 0    MRC-V100-0x19               | 00000000:11:00.0     | 1000MHz   1600MHz    |
+| N/A  40C   P0       22W / N/A    | 68MiB / 32768MiB     | 0%        Default    |
++----------------------------------+----------------------+----------------------+
+
++--------------------------------------------------------------------------------+
+| Processes:                                                          GPU Memory |
+|  GPU        PID      Process name                                   Usage(MiB) |
+|================================================================================|
+|  No running processes found                                                    |
++--------------------------------------------------------------------------------+

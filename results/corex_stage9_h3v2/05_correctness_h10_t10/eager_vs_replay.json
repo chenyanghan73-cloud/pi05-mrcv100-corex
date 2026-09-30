@@ -1,0 +1,15 @@
+{
+  "purpose": "eager vs graph-replay V2-B output (capture-artifact exclusion)",
+  "debug_wheel_sha256": "c4831c7d8d71ffe71e3cdc2df76be7fe2d20311634c5a78931b0d3d08ca3e5b5",
+  "eager_vs_replay": {
+    "bit_exact": true,
+    "max_abs": 0.0
+  },
+  "eager_vs_baseline": {
+    "max_abs": 0.0185546875
+  },
+  "replay_vs_baseline": {
+    "max_abs": 0.01855469
+  },
+  "conclusion": "graph path faithful — the 0.0186 model error is the true V2-B result (intrinsic network sensitivity to sub-ulp arithmetic-order differences)"
+}

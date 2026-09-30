@@ -1,0 +1,76 @@
+{
+  "schema": "apxinf.corex.h2_real_t49_correctness.v1",
+  "verdict": "PASS",
+  "threshold": {
+    "max_abs_diff": 0.01,
+    "cosine": 0.9999,
+    "note": "formal H2 historical threshold; NOT relaxed"
+  },
+  "comparison": {
+    "h2_run": "results/corex_h2_real_validation/real_t49/h2_t49_output.npz",
+    "baseline_equivalent_run": "results/corex_h2_real_validation/real_t49/static_reference_t49_output.npz (APXINF_COREX_STATIC_ATTN=1, same wheel)",
+    "baseline_equivalence_rationale": "static attention path is untouched by the H2 patch (h2.patch only adds the MQA->cuBLAS route); kill-switch output == baseline wheel output was proven bitwise (max_abs 0.0) in the Stage8-rebuild round (results/corex_stage8_rebuild/h2h3/correctness/); the static T49 p50 below (expect ~661 ms) is an additional runtime cross-check against the historical baseline audit 661.42 ms",
+    "L0_zero_patches_entry": {
+      "max_abs_diff": 0.00390625,
+      "mean_abs_diff": 0.0004560502253298182,
+      "cosine_similarity": 0.9999922391138972,
+      "pass_max_abs_le_0.01": true,
+      "pass_cosine_ge_0.9999": true
+    },
+    "L2_real_rgb_entry": {
+      "max_abs_diff": 0.0078125,
+      "mean_abs_diff": 0.0005176808748728945,
+      "cosine_similarity": 0.9999871366740191,
+      "pass_max_abs_le_0.01": true,
+      "pass_cosine_ge_0.9999": true
+    }
+  },
+  "inputs_identical": true,
+  "same_wheel_binary": true,
+  "wheel": {
+    "apxinf_py_so": "/home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/__init__.py",
+    "sha256": "2328a616eec98d4e4f29dd23a463d2aa3e30caa65767fe83143de8aca05b2fdb",
+    "installed_so_sha256": "edca65afbe74be9b30276ecec7ff5788b43ccc5b3790a1529a95540f81550b3b",
+    "note": "apxinf_py_so/__init__.py hash identifies the pure-python package; the native binary identity for BOTH runs (no rebuild between them; build happened before the first T49 run) is the installed .so sha256 above, archived as results/corex_stage8_rebuild/h2/build/apxinf_py_h2_sp...so"
+  },
+  "fixed_input": {
+    "path": "/home/as/AsTestLog/han_afp/results/corex_h2_real_validation/real_t49/fixed_inputs_real_t49.npz",
+    "sha256": "23dae6ebf54ef04d470735214aca7ff3f6b0b5408a169f02a904da5a768608ec",
+    "tokens_shape": [
+      49
+    ],
+    "rgb_shape": [
+      2,
+      224,
+      224,
+      3
+    ],
+    "noise_shape": [
+      10,
+      32
+    ],
+    "patches_shape": [
+      512,
+      588
+    ]
+  },
+  "performance_ms": {
+    "h2_t49_L0_p50": 336.81608600000004,
+    "static_t49_L0_p50": 660.5830000000001,
+    "historical_baseline_t49_strict_L0_p50": 661.420199,
+    "speedup_vs_historical_baseline": 1.9637,
+    "latency_reduction_pct_vs_historical_baseline": 49.08,
+    "speedup_vs_static_reference": 1.9613
+  },
+  "execution_evidence": {
+    "h2": {
+      "cpu_fallback": "NO",
+      "required_stub_hits": 0,
+      "eager_fallback_messages": 0,
+      "graph_replay": "YES (0 eager messages + sub-ms std)"
+    },
+    "static": {
+      "eager_fallback_messages": 0
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "gate": "H2+H3 correctness vs baseline (runbook corex (3).txt §22)",
+  "timestamp": "2026-09-29 12:0x (CST)",
+  "verdict": "FAIL (max_abs) — H2+H3 INVALID for the formal result table",
+  "comparison_basis": {
+    "fixed_inputs": "results/perf_fair_compare/fixed_input/fixed_inputs_h10_t10.npz",
+    "fixed_inputs_sha256_32": "84fa1646eb951de2970a697508e0fe10",
+    "protocol": "BF16 / H=10 / T=10 / views=2 / 224x224 / flow_steps=10 / batch=1"
+  },
+  "wheels": {
+    "h2h3_wheel_so_sha256": "40cec11bb25c3316dd0cf5739dc9e6b9c1276365c41a30b63a542e921108fdc8",
+    "h2_wheel_so_sha256": "714c8811ed3f84782304959990f6f66c204db9d74d37de042908dbf18cc34727",
+    "baseline_wheel_so_sha256": "356f654b702ab8a466ce35b36820844c2cec5bf20b7473ab26dc247e575cbd4f",
+    "archived_copy": "results/corex_stage8_rebuild/h2h3/build/apxinf_py_h2h3.cpython-312-aarch64-linux-gnu.so"
+  },
+  "shape": {"output_shape": [10, 32], "expected": [10, 32], "pass": true},
+  "finite": true,
+  "cpu_fallback": "NO",
+  "required_stub_hits": 0,
+  "execution_mode": "steady-state Graph Replay (0 eager/fallback messages; std 0.84-0.94 ms)",
+  "three_way_vs_baseline": {
+    "baseline_L0_p50_ms": 626.68,
+    "h2_L0_p50_ms": 329.37,
+    "h2h3_L0_p50_ms": 135.10,
+    "h2_vs_baseline": {"max_abs_diff": 0.00390625, "mean_abs_diff": 0.00022976, "cosine": 0.99999739, "pass": true},
+    "h2h3_vs_baseline": {"max_abs_diff": 0.0283203125, "mean_abs_diff": 0.00078236, "cosine": 0.99991215,
+                          "pass_max_abs_le_0.01": false, "pass_cosine_ge_0.9999": true},
+    "h2h3_vs_h2": {"max_abs_diff": 0.02636719, "mean_abs_diff": 0.00072919, "cosine": 0.99992029,
+                    "note": "the vision-MHA decomposition accounts for essentially all of the extra delta"}
+  },
+  "perturbation_profile_h2h3_vs_baseline": {
+    "median": 0.000214, "p90": 0.001221, "p99": 0.012698, "max": 0.02832031,
+    "elements_gt_0.01": "4 / 320",
+    "max_diff_element": {"position": [9, 1], "baseline": 0.1963, "h2h3": 0.2246},
+    "character": "smooth, small-magnitude perturbation with a thin tail — not a localized blow-up"
+  },
+  "investigation_chain": [
+    {"step": 1, "what": "kernel-level A/B (pi05_stage8_attn_bench example, same as historical evidence)",
+     "result": "prefix 0.327ms max_abs 1.526e-5 cos 0.999997 | denoise 0.128ms 1.526e-5 0.999997 | vision_mha 0.254ms 3.052e-5 0.999998",
+     "historical": "prefix 0.331ms 1.526e-5 0.999997 | denoise 0.125ms 1.526e-5 0.999997 | vision_mha 0.254ms 3.05e-5 0.999998",
+     "conclusion": "reconstruction is numerically IDENTICAL to the historical Stage8 implementation at the kernel level"},
+    {"step": 2, "what": "kill-switch APXINF_COREX_STATIC_ATTN=1 end-to-end vs baseline golden (same _infer_patches entry, same fixed inputs)",
+     "result": "max_abs_diff = 0.0, bitwise_identical = true",
+     "conclusion": "static path untouched; the ONLY numerical difference in the h2h3 wheel is the cuBLAS attention decomposition"},
+    {"step": 3, "what": "cross-output analysis",
+     "result": "h2h3-vs-h2 max 0.0264 ~= h2h3-vs-baseline max 0.0283 (h2-vs-baseline only 0.0039)",
+     "conclusion": "the excess delta is entirely the vision-MHA decomposition error amplified by the H10 input trajectory through prefix + denoise"}
+  ],
+  "root_cause": "The documented BF16 logits round-trip of the cuBLAS attention decomposition (historical report: 'two extra BF16 round-trips of the attention logits'). Kernel-level error is identical to the historical implementation (3.052e-5). The historical end-to-end envelope (max_abs 0.0039 on H50/T200 inputs) does NOT transfer to the H10/T10 fixed inputs: on this input the network amplifies the vision-path perturbation to 0.0283 end-to-end (cosine still 0.99991).",
+  "threshold_decision": "Historical verified tolerance = cosine >= 0.9999 AND max_abs <= 0.01 AND finite (final_correctness.json). Runbook §15 forbids relaxing thresholds. max_abs 0.0283 > 0.01 => FAIL => H2+H3 INVALID (§22), performance numbers NOT eligible for the formal result table.",
+  "artifacts": {
+    "benchmark_json": "results/perf_fair_compare/mrc_v100_h2h3_h10_t10.json",
+    "output_npz": "results/perf_fair_compare/h2h3_output_h10_t10.npz",
+    "run_log": "results/perf_fair_compare/logs/h2h3_h10_t10.log",
+    "attn_bench_ab": "results/corex_stage8_rebuild/h2h3/build/attn_bench_run.json (+ .log)",
+    "killswitch_check": "results/corex_stage8_rebuild/h2h3/correctness/killswitch_vs_baseline.json (script: killswitch_check.py; first buggy attempt documented in killswitch_check.log — compared infer_rgb output vs zero-patches golden, i.e. the expected L0-L1 different-inputs delta 0.208; corrected run used _infer_patches)",
+    "build_log": "results/corex_stage8_rebuild/h2h3/build/build.log",
+    "source_patch": "results/corex_stage8_rebuild/h2h3/source_diff/h3.patch"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "diagnostic": "H2+H3 wheel, APXINF_COREX_STATIC_ATTN=1 (kill-switch) vs baseline golden",
+  "load_seconds": 285.8,
+  "shape": [
+    10,
+    32
+  ],
+  "max_abs_diff": 0.0,
+  "mean_abs_diff": 0.0,
+  "cosine_similarity": 1.0000000000000002,
+  "bitwise_identical": true,
+  "interpretation": "bitwise 0.0 => static path untouched; the 0.0283 seen in the h2h3 run is entirely attributable to the cuBLAS attention decomposition numerics (kernel-level 3.05e-5, identical to historical Stage8) amplified by the H10 input trajectory"
+}

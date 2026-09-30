@@ -1,0 +1,46 @@
+{
+  "output_shape": [
+    10,
+    32
+  ],
+  "shape_ok": true,
+  "finite": true,
+  "L0_L1_max_diff": 0.20782470703125,
+  "L1_L2_max_diff": 0.0,
+  "cpu_fallback": "NO",
+  "required_stub_hits": 0,
+  "graph_replay": "YES",
+  "vs_baseline_golden": {
+    "vs": "previous baseline L0 golden (same fixed inputs, same wheel)",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "cosine_similarity": 1.0000000000000002,
+    "exact_match": true,
+    "pass_max_abs_le_0.01": true,
+    "pass_cosine_ge_0.9999": true
+  },
+  "L0_L1_note": "L0 (zero-patches input) vs L1 (random-rgb input) use DIFFERENT fixed inputs by design; a nonzero diff is expected. Same-path consistency = L1_L2_max_diff (identical inputs, expect 0.0); reproduction check = vs_baseline_golden (identical fixed inputs).",
+  "reproduction": {
+    "current_L0_p50_ms": 626.456447,
+    "previous_L0_p50_ms": 626.678502,
+    "diff_ms": -0.22,
+    "diff_pct": -0.04,
+    "tolerance_pct": 2.0,
+    "tolerance_ms": 12.53,
+    "reproduced": true
+  },
+  "library": {
+    "so": "/home/as/AsTestLog/han_afp/results/baseline_official_shape_recheck/baseline_pkg/apxinf_py/apxinf_py.cpython-312-aarch64-linux-gnu.so",
+    "sha256": "356f654b702ab8a466ce35b36820844c2cec5bf20b7473ab26dc247e575cbd4f",
+    "h2_route_marker_occurrences": 0
+  },
+  "gates": {
+    "shape_10_32": true,
+    "finite": true,
+    "cpu_fallback_NO": true,
+    "stub_hits_0": true,
+    "graph_replay_YES": true,
+    "eager_fallback_messages_0": true,
+    "golden_exact_match": true
+  }
+}

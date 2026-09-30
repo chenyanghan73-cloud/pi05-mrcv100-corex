@@ -1,0 +1,27 @@
+# Stage9 PHASE A environment (2026年 09月 29日 星期二 19:53:22 CST)
+
+## host
+2026年 09月 29日 星期二 19:53:22 CST
+pwd: /home/as/AsTestLog/han_afp
+Linux as-pc 5.4.18-85-generic #74-KYLINOS SMP Fri Mar 24 11:20:19 UTC 2023 aarch64 aarch64 aarch64 GNU/Linux
+
+## toolchain
+python: Python 3.12.13
+rustc:  rustc 1.98.1 (48a229cea 2026-09-01)
+cargo:  cargo 1.98.1 (797e8a9bc 2026-08-05)
+maturin: maturin 1.15.0
+
+## CoreX / GPU
+corex: /usr/local/corex-4.4.0 (Iluvatar CoreX SDK 4.4.0)
+clang++: clang version 18.1.8 (4.4.0 862f87fe94c5eaa2928bda965ed6abb85a25eb7c)
+driver: see nvidia-smi
+
+## env
+LD_LIBRARY_PATH: /usr/local/corex/lib
+APXINF_COREX_STATIC_ATTN: <unset>
+
+## installed apxinf_py
+path:  /home/as/AsTestLog/han_afp/ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/apxinf_py.cpython-312-aarch64-linux-gnu.so
+size:  13813640 bytes
+mtime: 2026-09-29 14:48:58.336473695 +0800
+sha256: edca65afbe74be9b30276ecec7ff5788b43ccc5b3790a1529a95540f81550b3b

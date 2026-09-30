@@ -1,0 +1,15 @@
+{
+ "probe": "cublas_fp32_logits_probe",
+ "shapes": {"tpb": 256, "heads": 16, "hd": 72, "views": 2, "ld": 1152},
+ "combos": [
+  {"name": "A_bf16xbf16_to_bf16", "desc": "old H3-v1 scores (reference)", "status": 0, "verdict": "SUPPORTED", "max_abs_vs_f64": 9.763506e-04, "mean_abs_vs_f64": 9.355786e-05, "scores_ms_avg": 0.0394},
+  {"name": "B_bf16xbf16_to_f32", "desc": "V2-A scores: FP32 logits", "status": 0, "verdict": "SUPPORTED", "max_abs_vs_f64": 6.821739e-08, "mean_abs_vs_f64": 2.742217e-09, "scores_ms_avg": 0.0380},
+  {"name": "C_f32xf32_to_f32", "desc": "V2-B AV fallback option", "status": 0, "verdict": "SUPPORTED", "max_abs_vs_f64": 7.655812e-08, "mean_abs_vs_f64": 2.946884e-09, "scores_ms_avg": 0.0573},
+  {"name": "D_bf16xf32_to_bf16", "desc": "mixed inputs (expect reject)", "status": 15, "verdict": "UNSUPPORTED", "max_abs_vs_f64": -1.000000e+00, "mean_abs_vs_f64": -1.000000e+00, "scores_ms_avg": -1.0000},
+  {"name": "E_f32xf32_to_bf16", "desc": "V2-B AV alternative", "status": 15, "verdict": "UNSUPPORTED", "max_abs_vs_f64": -1.000000e+00, "mean_abs_vs_f64": -1.000000e+00, "scores_ms_avg": -1.0000}
+ ],
+ "pipelines": [
+  {"name": "v1_full", "status": 0, "max_abs_vs_static_emul": 4.882812e-04, "ms_avg": 0.1699},
+  {"name": "v2a_full", "status": 0, "max_abs_vs_static_emul": 4.882812e-04, "cross_vs_v1": 4.882812e-04, "ms_avg": 0.1508}
+ ]
+}

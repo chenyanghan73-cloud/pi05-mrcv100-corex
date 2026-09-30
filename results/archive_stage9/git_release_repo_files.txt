@@ -1,0 +1,44 @@
+--- ls-files ---
+.gitignore
+LICENSE
+README.md
+THIRD_PARTY_NOTICES.md
+docs/PI05_MRCV100_CoreX_Technical_Report.md
+docs/REPRODUCIBILITY.md
+docs/WORKLOG.md
+docs/corex_native_unoptimized_benchmark.md
+docs/corex_stage8_overnight_optimization_report.md
+docs/pi05_mrcv100_libero10_evaluation.md
+docs/pi05_pytorch_2view_vs_apxinf.md
+env/build_commands.md
+env/environment_notes.md
+patches/corex_adaptation_notes.md
+patches/pytorch_3view_to_2view.patch
+results/README.md
+results/libero_eval/final500_integrity.txt
+results/libero_eval/rollout_full500.jsonl
+results/libero_eval/summary_full500.json
+results/native_apxinf/native_benchmark.json
+results/native_apxinf/native_benchmark_repeat3.json
+results/native_apxinf/native_correctness.json
+results/pytorch_2view/comparison_2view_vs_apxinf.txt
+results/pytorch_2view/comparison_3view_vs_2view.txt
+results/pytorch_2view/original_3view/comparison_vs_apxinf.txt
+results/pytorch_2view/original_3view/pytorch_benchmark.json
+results/pytorch_2view/pytorch_2view_benchmark.json
+results/pytorch_2view/pytorch_l012_benchmark.json
+results/pytorch_2view/pytorch_vs_apxinf_l012.txt
+results/stage8_experimental/final_benchmark.json
+results/stage8_experimental/final_correctness.json
+results/stage8_experimental/optimization_trials.json
+results/stage8_experimental/profile_breakdown.json
+results/stage8_experimental/summary_table.txt
+scripts/apxinf_corex_bench.py
+scripts/pi05_pytorch_2view_bench.py
+scripts/pi05_pytorch_l012_bench.py
+scripts/pi05_pytorch_native_bench.py
+--- log with dates ---
+e027861 2026-09-29 09:44:35 +0800 libero10: formal 500-episode evaluation - 90.2% success, 0 infra errors, 3-caliber latency report, sha256 integrity seal
+7ee7bc7 2026-09-24 10:12:03 +0800 docs: add full per-layer (p50/p95/mean/std/min/max) ApxInf 3-round and PyTorch L0/L1/L2 tables to README
+6dfd11c 2026-09-24 09:50:56 +0800 docs: add official PI0.5 benchmark results to README
+38ee5b8 2026-09-23 20:54:21 +0800 Initial PI0.5 MRC-V100 CoreX validation release

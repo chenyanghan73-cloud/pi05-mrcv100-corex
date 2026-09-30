@@ -1,0 +1,198 @@
+--- results/corex_stage8_rebuild/h2h3/source_diff/pre_h3/ApxInf-main/ApxInf-main/crates/apxinf-cuda/adapters/cublas_adapter.cu	2026-09-29 11:12:21.121791239 +0800
++++ results/corex_stage8_rebuild/h2h3/source_diff/post_h3/ApxInf-main/ApxInf-main/crates/apxinf-cuda/adapters/cublas_adapter.cu	2026-09-29 11:13:56.518767114 +0800
+@@ -40,6 +40,28 @@
+   return CUBLAS_STATUS_SUCCESS;
+ }
+ 
++thread_local cublasHandle_t g_mha_blas = nullptr;
++thread_local half* g_mha_logits = nullptr;
++thread_local size_t g_mha_logits_bytes = 0;
++
++cublasStatus_t initialize_mha(size_t logits_bytes) {
++  if (g_mha_blas == nullptr) {
++    cublasStatus_t status = cublasCreate(&g_mha_blas);
++    if (status != CUBLAS_STATUS_SUCCESS) return status;
++  }
++  if (logits_bytes > g_mha_logits_bytes) {
++    if (g_mha_logits != nullptr) cudaFree(g_mha_logits);
++    cudaError_t cuda_status = cudaMalloc(&g_mha_logits, logits_bytes);
++    if (cuda_status != cudaSuccess) {
++      g_mha_logits = nullptr;
++      g_mha_logits_bytes = 0;
++      return CUBLAS_STATUS_ALLOC_FAILED;
++    }
++    g_mha_logits_bytes = logits_bytes;
++  }
++  return CUBLAS_STATUS_SUCCESS;
++}
++
+ #include "../kernels/custom/reduction.cuh"
+ #include "../kernels/custom/attention.cuh"
+ 
+@@ -132,3 +154,80 @@
+       APXINF_CUBLAS_GEMM_COMPUTE_TYPE, CUBLAS_GEMM_DEFAULT);
+   return static_cast<int>(status);
+ }
++
++// Stage8 H3 (reconstructed per results/corex_stage8 evidence): batched
++// cuBLAS-decomposed MHA attention. Same attention math as the static
++// kernel — per-view, head-batched cublasGemmStridedBatchedEx scores/AV
++// GEMMs + the shared row softmax kernel. Q/K/V are [total, heads,
++// head_dim] contiguous: row stride ld = heads*head_dim, head stride =
++// head_dim (strides uniform within a view). tokens_per_batch is limited
++// to kSoftmaxMaxCols; callers fall back to the static kernel on any
++// non-zero return.
++extern "C" int apxinf_static_cublas_mha_bf16(
++    const void* q, const void* k, const void* v, void* output,
++    int tokens_per_batch, int batches, int heads, int head_dim,
++    cudaStream_t stream) {
++  if (q == nullptr || k == nullptr || v == nullptr || output == nullptr ||
++      tokens_per_batch <= 0 || tokens_per_batch > kSoftmaxMaxCols ||
++      batches <= 0 || heads <= 0 || head_dim <= 0) {
++    return static_cast<int>(CUBLAS_STATUS_INVALID_VALUE);
++  }
++  const int tpb = tokens_per_batch;
++  const size_t logits_bytes =
++      static_cast<size_t>(batches) * heads * tpb * tpb * sizeof(__nv_bfloat16);
++  cublasStatus_t status = initialize_mha(logits_bytes);
++  if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++  status = cublasSetStream(g_mha_blas, stream);
++  if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++
++  const int ld = heads * head_dim;
++  const auto* qp = static_cast<const __nv_bfloat16*>(q);
++  const auto* kp = static_cast<const __nv_bfloat16*>(k);
++  const auto* vp = static_cast<const __nv_bfloat16*>(v);
++  auto* op = static_cast<__nv_bfloat16*>(output);
++  auto* logits = reinterpret_cast<__nv_bfloat16*>(g_mha_logits);
++
++  const float attention_scale = rsqrtf(static_cast<float>(head_dim));
++  const float zero = 0.0f;
++  for (int view = 0; view < batches; ++view) {
++    const auto* k_view = kp + static_cast<int64_t>(view) * tpb * ld;
++    const auto* q_view = qp + static_cast<int64_t>(view) * tpb * ld;
++    auto* logits_view =
++        logits + static_cast<int64_t>(view) * heads * tpb * tpb;
++    // scores (head-batched): S = scale * Q · K^T per (view, head)
++    status = cublasGemmStridedBatchedEx(
++        g_mha_blas, CUBLAS_OP_T, CUBLAS_OP_N,
++        tpb, tpb, head_dim, &attention_scale,
++        k_view, CUDA_R_16BF, ld, head_dim,
++        q_view, CUDA_R_16BF, ld, head_dim,
++        &zero, logits_view, CUDA_R_16BF, tpb,
++        static_cast<long long>(tpb) * tpb, heads,
++        APXINF_CUBLAS_GEMM_COMPUTE_TYPE, CUBLAS_GEMM_DEFAULT);
++    if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++  }
++
++  // shared row softmax over every (view, head, token) row
++  softmax_scalar_bf16_kernel<<<batches * heads * tpb, 32, 0, stream>>>(
++      logits, batches * heads * tpb, tpb);
++  if (cudaPeekAtLastError() != cudaSuccess) {
++    return static_cast<int>(CUBLAS_STATUS_EXECUTION_FAILED);
++  }
++
++  const float one = 1.0f;
++  for (int view = 0; view < batches; ++view) {
++    const auto* v_view = vp + static_cast<int64_t>(view) * tpb * ld;
++    const auto* logits_view =
++        logits + static_cast<int64_t>(view) * heads * tpb * tpb;
++    auto* o_view = op + static_cast<int64_t>(view) * tpb * ld;
++    // AV (head-batched): O = P · V per (view, head)
++    status = cublasGemmStridedBatchedEx(
++        g_mha_blas, CUBLAS_OP_N, CUBLAS_OP_N,
++        head_dim, tpb, tpb, &one,
++        v_view, CUDA_R_16BF, ld, head_dim,
++        logits_view, CUDA_R_16BF, tpb, static_cast<long long>(tpb) * tpb,
++        &zero, o_view, CUDA_R_16BF, ld, head_dim, heads,
++        APXINF_CUBLAS_GEMM_COMPUTE_TYPE, CUBLAS_GEMM_DEFAULT);
++    if (status != CUBLAS_STATUS_SUCCESS) return static_cast<int>(status);
++  }
++  return static_cast<int>(status);
++}
+--- results/corex_stage8_rebuild/h2h3/source_diff/pre_h3/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/ffi/cublas.rs	2026-09-29 11:12:21.125791280 +0800
++++ results/corex_stage8_rebuild/h2h3/source_diff/post_h3/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/ffi/cublas.rs	2026-09-29 11:13:56.522767156 +0800
+@@ -132,6 +132,17 @@
+         head_dim: i32,
+         stream: cudaStream_t,
+     ) -> cublasStatus_t;
++    pub fn apxinf_static_cublas_mha_bf16(
++        q: *const c_void,
++        k: *const c_void,
++        v: *const c_void,
++        output: *mut c_void,
++        tokens_per_batch: i32,
++        batches: i32,
++        heads: i32,
++        head_dim: i32,
++        stream: cudaStream_t,
++    ) -> cublasStatus_t;
+ }
+ 
+ /// Check a cuBLAS call.
+--- results/corex_stage8_rebuild/h2h3/source_diff/pre_h3/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 11:12:21.129791320 +0800
++++ results/corex_stage8_rebuild/h2h3/source_diff/post_h3/ApxInf-main/ApxInf-main/crates/apxinf-cuda/src/kernels/attention.rs	2026-09-29 11:13:56.522767156 +0800
+@@ -1524,6 +1524,38 @@
+     ))
+ }
+ 
++#[cfg(any(apxinf_cutlass_fmha, feature = "corex"))]
++fn cublas_mha_bf16(
++    ctx: &CudaContext,
++    q: &Tensor,
++    k: &Tensor,
++    v: &Tensor,
++    tokens_per_batch: usize,
++) -> Result<Tensor> {
++    let shape = q.shape().dims();
++    let output = output_buffer(ctx, q.size_in_bytes())?;
++    let status = unsafe {
++        ffi::apxinf_static_cublas_mha_bf16(
++            gpu_ptr(q)?,
++            gpu_ptr(k)?,
++            gpu_ptr(v)?,
++            output.ptr(),
++            tokens_per_batch as i32,
++            (shape[0] / tokens_per_batch) as i32,
++            shape[1] as i32,
++            shape[2] as i32,
++            ctx.stream().handle(),
++        )
++    };
++    ffi::check_cublas(status).map_err(Error::Cuda)?;
++    Ok(make_gpu_tensor(
++        q.shape().clone(),
++        DType::BF16,
++        ctx.device_id(),
++        output,
++    ))
++}
++
+ pub fn mqa_bf16(
+     ctx: &CudaContext,
+     q: &Tensor,
+@@ -1736,6 +1768,24 @@
+             ));
+         }
+     }
++    #[cfg(feature = "corex")]
++    {
++        // Stage8 H3 (reconstructed per results/corex_stage8 evidence):
++        // route CoreX vision MHA through the cuBLAS-decomposed adapter
++        // (per-view head-batched strided GEMMs + shared row softmax —
++        // same attention math via vendor GEMMs). tokens_per_batch is
++        // limited to kSoftmaxMaxCols (1024); any failure falls back to
++        // the original static kernel below. Env kill-switch
++        // APXINF_COREX_STATIC_ATTN=1 restores the static path.
++        let force_static = std::env::var("APXINF_COREX_STATIC_ATTN")
++            .map(|v| v == "1")
++            .unwrap_or(false);
++        if !force_static && tokens_per_batch <= 1024 {
++            if let Ok(output) = cublas_mha_bf16(ctx, q, k, v, tokens_per_batch) {
++                return Ok(output);
++            }
++        }
++    }
+     #[cfg(not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100)))]
+     let output = output_buffer(ctx, q.size_in_bytes())?;
+     #[cfg(not(any(apxinf_fa2_sm80, apxinf_fa2_f16_sm100)))]

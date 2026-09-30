@@ -1,0 +1,51 @@
+{
+  "gate": "H2 correctness vs baseline (runbook corex (3).txt §15)",
+  "timestamp": "2026-09-29 11:15 (CST)",
+  "verdict": "PASS",
+  "comparison_basis": {
+    "fixed_inputs": "results/perf_fair_compare/fixed_input/fixed_inputs_h10_t10.npz",
+    "fixed_inputs_sha256_32": "84fa1646eb951de2970a697508e0fe10",
+    "protocol": "BF16 / H=10 / T=10 / views=2 / 224x224 / flow_steps=10 / batch=1",
+    "note": "same fixed inputs / same RGB / same tokens / same noise / same H / same T / same BF16 as baseline (runbook §15)"
+  },
+  "wheels": {
+    "h2_wheel_so": "ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/apxinf_py.cpython-312-aarch64-linux-gnu.so",
+    "h2_wheel_so_sha256": "714c8811ed3f84782304959990f6f66c204db9d74d37de042908dbf18cc34727",
+    "baseline_wheel_so_sha256": "356f654b702ab8a466ce35b36820844c2cec5bf20b7473ab26dc247e575cbd4f",
+    "archived_copy": "results/corex_stage8_rebuild/h2/build/apxinf_py_h2.cpython-312-aarch64-linux-gnu.so"
+  },
+  "shape": {"output_shape": [10, 32], "expected": [10, 32], "pass": true},
+  "finite": true,
+  "vs_baseline_golden": {
+    "vs": "baseline L0 output (same fixed inputs)",
+    "max_abs_diff": 0.00390625,
+    "mean_abs_diff": 0.0002297617495059967,
+    "cosine_similarity": 0.9999973906514394,
+    "pass_max_abs_le_0.01": true,
+    "pass_cosine_ge_0.9999": true
+  },
+  "same_path_consistency": {"L1_L2_max_diff": 0.0},
+  "L0_L1_max_diff": 0.21075439,
+  "L0_L1_note": "L0 (zero-patches) vs L1 (random-rgb) use DIFFERENT fixed inputs by design; nonzero diff expected. Cross-group check is vs_baseline_golden.",
+  "cpu_fallback": "NO",
+  "required_stub_hits": 0,
+  "execution_mode": "steady-state Graph Replay (0 eager/fallback messages in run log; std 0.59-1.98 ms)",
+  "gpu": {
+    "pre": {"util_pct": 0, "sm_clock_mhz": 1000, "temp_c": 40, "power_w": 22, "mem_used_mib": 68},
+    "post": {"util_pct": 0, "sm_clock_mhz": 1000, "temp_c": 50, "power_w": 47}
+  },
+  "threshold_basis": {
+    "source": "historical Stage8 envelope (results/corex_stage8/final/final_correctness.json)",
+    "envelope": "cosine >= 0.9999 AND max_abs <= 0.01 AND finite",
+    "historical_h2_values_H50": {"cosine": 0.9999959348175741, "max_abs": 0.00390625},
+    "this_run_H10": {"cosine": 0.9999973906514394, "max_abs": 0.00390625},
+    "note": "historical evidence supports tolerance (not bitwise); thresholds NOT relaxed"
+  },
+  "artifacts": {
+    "benchmark_json": "results/perf_fair_compare/mrc_v100_h2_h10_t10.json",
+    "output_npz": "results/perf_fair_compare/h2_output_h10_t10.npz",
+    "run_log": "results/perf_fair_compare/logs/h2_h10_t10.log",
+    "build_log": "results/corex_stage8_rebuild/h2/build/build.log",
+    "source_patch": "results/corex_stage8_rebuild/h2/source_diff/h2.patch"
+  }
+}

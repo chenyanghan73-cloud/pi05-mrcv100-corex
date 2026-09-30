@@ -1,0 +1,27 @@
+[package]
+name = "apxinf-cuda"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+build = "build.rs"
+
+[features]
+default = ["nvtx"]
+# nsys profiling markers. Requires libnvtx3interop from the CUDA toolkit,
+# which some embedded CUDA runtimes (e.g. NVIDIA DRIVE OS) don't ship.
+# Disable with --no-default-features to build without profiling markers.
+nvtx = []
+# CoreX (Iluvatar) GPU mode. Compiles CUDA kernels with clang++ -x ivcore
+# instead of nvcc. Disables CUTLASS, FlashAttention-2, and BF16 cuBLASLt.
+# Library paths default to /usr/local/corex-4.4.0.
+corex = []
+
+[dependencies]
+apxinf-core = { path = "../apxinf-core" }
+thiserror = "1"
+half = { version = "2", features = ["bytemuck"] }
+bytemuck = "1"
+serde_json = "1"
+
+[build-dependencies]
+cc = "1"

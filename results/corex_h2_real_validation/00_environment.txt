@@ -1,0 +1,36 @@
+PI0.5 MRC-V100 H2 REAL DEPLOYMENT VALIDATION - PHASE 0 environment freeze
+===============================================================
+2026年 09月 29日 星期二 14:26:19 CST
+pwd: /home/as/AsTestLog/han_afp
+Linux as-pc 5.4.18-85-generic #74-KYLINOS SMP Fri Mar 24 11:20:19 UTC 2023 aarch64 aarch64 aarch64 GNU/Linux
+python: Python 3.12.13 (ApxInf-main/ApxInf-main/.venv)
+rustc: rustc 1.98.1 (48a229cea 2026-09-01)
+CoreX: 4.4.0 (/usr/local/corex-4.4.0, LD_LIBRARY_PATH=/usr/local/corex-4.4.0/lib64)
+GPU: Iluvatar MRC-V100-0x19 (sm71, 16 SMs)
+
+--- H2 state (Restore Point B) ---
+installed apxinf_py: ApxInf-main/ApxInf-main/.venv/lib/python3.12/site-packages/apxinf_py/apxinf_py.cpython-312-aarch64-linux-gnu.so
+  sha256 = 714c8811ed3f84782304959990f6f66c204db9d74d37de042908dbf18cc34727
+  == Restore Point B H2 wheel (results/corex_stage8_rebuild/h2/build/apxinf_py_h2...so, 714c8811ed3f84782304959990f6f66c...) ARCHIVED VERIFIED
+H2 source attention.rs sha256 = 490a765cf4e167bc9f8d2b51a665bb543372f1f424efe3ae363b60216d793ee2
+  == post_h2 snapshot 490a765cf4e167bc9f8d2b51a665bb543372f1f424efe3ae363b60216d793ee2 MATCH
+H2 patch sha256 = 3567a020be2a1deeaed0bfe4ef6e316476760db0c830991c87c8a5fe89972e67
+H3 disabled check (files == pristine baseline):
+  cublas_adapter.cu == baseline  OK (no H3 adapter)
+  ffi/cublas.rs == baseline  OK (no H3 extern)
+
+--- H2 validation artifacts (sealed) ---
+correctness JSON: results/corex_stage8_rebuild/h2/correctness/h2_vs_baseline.json (PASS: max_abs 0.0039, cosine 0.9999974, H10/T10)
+benchmark JSON:   results/perf_fair_compare/mrc_v100_h2_h10_t10.json (L0 p50 329.37 ms)
+build log:        results/corex_stage8_rebuild/h2/build/build.log
+
+--- Restore points ---
+Restore Point A (baseline): results/corex_stage8_rebuild/backup_baseline/ + restore_baseline.sh (restore test VERIFIED in Stage8-rebuild round)
+Restore Point B (H2, current): results/corex_stage8_rebuild/h2/ (wheel + post_h2 snapshot + patch)
+H2+H3 wheel (INVALID, forbidden): results/corex_stage8_rebuild/h2h3/build/... (sha256 40cec11b...) - DO NOT INSTALL
+
+--- runtime kill-switch ---
+APXINF_COREX_STATIC_ATTN=1 (set before import) -> static attention path = baseline numerics
+  (equivalence proven bitwise vs baseline golden in Stage8-rebuild round: h2h3/correctness/killswitch_vs_baseline.json max_abs 0.0)
+
+H2 rebuild/modification this round: FORBIDDEN AND NOT DONE (source frozen at Restore Point B)

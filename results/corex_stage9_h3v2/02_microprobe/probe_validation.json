@@ -1,0 +1,12 @@
+{
+  "purpose": "probe wheel numeric validation (eager == replay, probe == H2 numerics)",
+  "probe_wheel_sha256": "cafd47eaa6ca99e475cad0f0ca35ba75ca4997c8325f8fb095da4699a609fa9f",
+  "golden": "/home/as/AsTestLog/han_afp/results/perf_fair_compare/h2_output_h10_t10.npz",
+  "bit_exact": true,
+  "max_abs": 0.0,
+  "shape": [
+    10,
+    32
+  ],
+  "finite": true
+}
