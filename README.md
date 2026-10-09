@@ -19,6 +19,7 @@
 ✅ 无 CPU fallback
 ✅ 2-view 公平 PyTorch 对照
 ✅ LIBERO-10 实机任务评测（正式 500/500）
+✅ LIBERO-10 H2 优化版正式评测（500/500，91.20%）
 
 Official ApxInf/Rust L0:
 955.26 ms
@@ -28,6 +29,9 @@ PyTorch/LeRobot L0:
 
 LIBERO-10（正式 500 episodes）:
 成功率 90.20%（vs 参考 92.40%，Δ -2.20 pp）
+
+LIBERO-10 H2 优化版（正式 500 episodes）:
+成功率 91.20%（vs baseline 90.20%，Δ +1.00 pp；0 infra errors）
 
 （CoreX 可行性验证、BF16 推理、CUDA Graph replay、三轮一致性
 955.16–955.36 ms 等细节见 `docs/PI05_MRCV100_CoreX_Technical_Report.md`。）
@@ -155,6 +159,19 @@ Infrastructure errors: 0
 
 每任务成功率：T0 94% · T1 100% · T2 90% · T3 90% · T4 92% · T5 82% · T6 82% · T7 100% · T8 84% · T9 88%
 
+**LIBERO-10 H2 优化版正式评测（2026-09-30 ～ 2026-10-09，OFFICIAL）**：
+
+```text
+Build: H2 official wheel（MQA→cuBLAS 分解，329.37 ms p50 @ H10/T10，1.90×，
+       correctness PASS，正式最优配置）
+Completed : 500/500 | Success: 456 | Success rate: 91.20%
+vs Baseline500（90.20%）: +1.00 pp | Infra errors: 0
+Serving model p50: 809.51 ms（10-worker 并发；baseline 5-worker 为 1468.24 ms）
+```
+
+H2 加速（1.90×）未带来任务级性能损失，分任务差异均在 episode 计数涨落范围内。
+完整报告：`docs/pi05_h2_libero10_formal500_evaluation.md`。
+
 推理延迟（三个口径，不可混用）：
 
 ```text
@@ -222,7 +239,10 @@ pi05_mrcv100_corex/
 │   ├── corex_stage8_overnight_optimization_report.md   Stage 8 实验报告
 │   ├── pi05_pytorch_2view_vs_apxinf.md          PyTorch 2-view 对比详情
 │   ├── pi05_mrcv100_libero10_evaluation.md    LIBERO-10 正式评测报告（500 episodes）
-│   ├── WORKLOG.md                     Stage 1–10 时间线
+│   ├── pi05_h2_libero10_formal500_evaluation.md   LIBERO-10 H2 优化版正式评测（500 episodes，91.20%）
+│   ├── pi05_orin_mrcv100_fair_performance_comparison.md   Orin vs MRC-V100 公平对比（H2 正式最优）
+│   ├── pi05_stage9_h3v2_optimization.md    Stage9 H3-v2 精度重建终审（INVALID，H2 保持最优）
+│   ├── WORKLOG.md                     Stage 1–11 时间线
 │   └── REPRODUCIBILITY.md            复现说明
 ├── scripts/
 │   ├── pi05_pytorch_native_bench.py   PyTorch 3-view 原始基准（历史）
@@ -274,6 +294,7 @@ runtime 的 wrapper 边界（`predict_action_chunk` / Rust 入口）；L2 = Pyth
 
 - 主报告：`docs/PI05_MRCV100_CoreX_Technical_Report.md`
 - LIBERO-10 正式评测报告：`docs/pi05_mrcv100_libero10_evaluation.md`
+- LIBERO-10 H2 优化版正式评测报告：`docs/pi05_h2_libero10_formal500_evaluation.md`
 - 时间线：`docs/WORKLOG.md`
 - 复现指南：`docs/REPRODUCIBILITY.md`
 - 结果索引：`results/README.md`

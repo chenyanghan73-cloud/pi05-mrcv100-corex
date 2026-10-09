@@ -439,6 +439,11 @@ vision 251.7→58.0 ms、prefix 360.9→84.6 ms、denoise 547.0→227.2 ms
 7. **LIBERO-10 实机任务级评测通过**：500/500 episodes，成功率 90.20%
    （PI0.5 参考值 92.40%，仅数值对照），0 基础设施错误；PI0.5 在
    MRC-V100 / CoreX 上完成从纯模型基准到真实仿真任务闭环的完整验证（§16）。
+8. **H2 优化正式转正（2026-10-09）**：H2（MQA→cuBLAS 分解）经 H10/T10 公平
+   对比（626.68 → 329.37 ms，1.90×，correctness PASS）与 LIBERO-10 全量
+   500 episodes 任务级验证（**91.20%，vs baseline +1.0 pp**，0 基础设施
+   错误）双证据链定稿，成为正式最优配置；vision MHA 的 cuBLAS 分解加速
+   （H3/H3-v2）经 Stage9 终审证明在该输入下本征不可达（§16.1）。
 
 ## 16. LIBERO-10 实机任务评测（正式 500 episodes）
 
@@ -475,6 +480,27 @@ WebSocket 服务 / graph replay 的部署形状闭环。完整分任务结果、
 5-worker serving 与 WebSocket E2E 为三个不同测量边界，不可混用。serving
 延迟升高的根因已由独立审计定位为 8 核 CPU 上 5 个 MuJoCo worker 的 CPU
 竞争（GPU 满频、无功耗/温度限制触发），与 GPU 或 CoreX runtime 无关。
+
+### 16.1 H2 优化版正式评测（500 episodes，2026-09-30 ～ 2026-10-09）
+
+同一评测协议（H=10 / replan=5 / seed=7 / BF16 / 2 视图 / WebSocket / graph
+replay）下，对正式最优配置 **H2**（MQA→cuBLAS 分解，H10/T10 公平对比
+329.37 ms p50、1.90×、correctness PASS 0.0039）做全量任务级验证：
+
+| 项 | H2 | Baseline |
+|---|---|---|
+| 完成 | 500/500 | 500/500 |
+| 成功率 | **91.20%**（456/500） | 90.20%（451/500） |
+| 基础设施错误 | 0 | 0 |
+| serving model 延迟 p50 | 809.51 ms（10-worker） | 1468.24 ms（5-worker） |
+| episode 平均时长 | 457.3 s | 539.0 s |
+
+结论：H2 的 1.90× 加速未带来任务级性能损失（+1.0 pp，分任务差异均在
+episode 计数涨落范围内）；完整性审计全 PASS，baseline 封存产物全程未被
+触碰（sha256 逐项验证）。完整分任务结果、延迟口径、时间线与封存见
+`docs/pi05_h2_libero10_formal500_evaluation.md`。vision MHA 方向的进一步
+加速（H3/H3-v2）经 Stage9 终审证明在该输入下为对非位级算术的本征放大，
+不可达（`docs/pi05_stage9_h3v2_optimization.md`）。
 
 ---
 

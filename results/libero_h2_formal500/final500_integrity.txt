@@ -1,0 +1,16 @@
+H2 FORMAL 500 INTEGRITY
+generated: 2026-10-09 12:50:25
+
+completed == 500                       PASS   value=500
+unique (task,trial) == 500             PASS   value=500
+missing == 0                           PASS   value=0
+no duplicate episodes                  PASS   value=0
+success + failure == 500               PASS   value=456+44
+no infra errors (status=completed)     PASS   value=0
+seed locked to 7                       PASS   value=[7]
+precision bf16                         PASS   value=['bf16']
+summary completed_runs == 500          PASS   value=500
+
+OVERALL: ALL CHECKS PASSED
+
+completed=500 successes=456 failures=44 rate=91.20%

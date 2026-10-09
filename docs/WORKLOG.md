@@ -98,3 +98,20 @@
 - **Key output**：`results/pytorch_2view/`、`scripts/pi05_pytorch_2view_bench.py`、
   `scripts/pi05_pytorch_l012_bench.py`、
   `patches/pytorch_3view_to_2view.patch`（本仓库）。
+
+## Stage 11 — H2 优化转正（公平对比 + 任务级验证）
+
+- **Goal**：将 Stage 8 的 H2（MQA→cuBLAS 分解）从实验值转为正式最优配置。
+- **Result**：
+  - Stage8 重建轮（H10/T10 公平对比）：Baseline 626.68 → H2 329.37 ms
+    （1.90×，−47.44%），correctness PASS（max_abs 0.0039 / cos 0.9999974）；
+    vs Orin official ≈1.99× 推理延迟比（matched shape）。
+  - Stage9（H3-v2）试图修复 vision MHA 加速的 correctness FAIL：消除全部
+    BF16 往返后模型级仍 0.0186 > 0.01，证明为该输入下 vision 通路对非位级
+    算术的本征放大（~200× 单层增益 + ~6e-2 平台）→ H3-v2 INVALID，停止。
+  - LIBERO-10 H2 正式 500 episodes（2026-09-30 ～ 2026-10-09）：
+    **456/500 = 91.20%**（baseline 90.20%，+1.0 pp），0 基础设施错误，
+    完整性审计全 PASS，baseline 封存产物全程未触碰（sha256 验证）。
+- **Key output**：`docs/pi05_orin_mrcv100_fair_performance_comparison.md`、
+  `docs/pi05_stage9_h3v2_optimization.md`、
+  `docs/pi05_h2_libero10_formal500_evaluation.md`（本仓库）。

@@ -15,6 +15,12 @@ ApxInf latency reduction（L0 主对照）: 21.99%（1224.52 vs 955.26，+269.26
 Stage8 tuned experiment:
   L0 ≈ 147.12 ms（6.49×）
   ※ EXPERIMENT ONLY — NOT OFFICIAL
+
+H2 正式最优（H10/T10 公平对比）:
+  L0 p50 = 329.37 ms（baseline 626.68 → 1.90×，correctness PASS）
+
+LIBERO-10 正式评测（500 episodes）:
+  Baseline: 90.20%（451/500） | H2: 91.20%（456/500，+1.0 pp，0 infra errors）
 ```
 
 ## 目录与文件对照
@@ -42,6 +48,26 @@ PyTorch 对比的固定基线记录在 `pytorch_2view/` 各对比文件与脚本
 | `comparison_3view_vs_2view.txt` | Stage 10 | 3-view → 2-view 修正对照（-161.00 ms / -11.76% L0） |
 | `original_3view/pytorch_benchmark.json` | Stage 10 前的原始 3-view 轮 | fp32 / bf16 autocast / L0 边界三模式（1368.60 等），记录 dummy-view 条件不匹配问题 |
 | `original_3view/comparison_vs_apxinf.txt` | 同上 | 3-view 条件下的旧对比（25.0–30.2%，已被公平 2-view 轮取代） |
+
+### libero_eval/ — LIBERO-10 Baseline 正式评测（500 episodes）
+
+| 文件 | 内容 |
+|---|---|
+| `rollout_full500.jsonl` | 正式账本（500 episodes，成功率 90.20%） |
+| `summary_full500.json` | v2 summary |
+| `final500_integrity.txt` | 完整性检查 + sha256 封存 |
+
+### libero_h2_formal500/ — LIBERO-10 H2 优化版正式评测（500 episodes）
+
+| 文件 | 内容 |
+|---|---|
+| `rollout_h2_formal500.jsonl` | 正式合并账本（500 episodes，成功率 91.20%，2026-09-30 ～ 2026-10-09） |
+| `summary_h2_formal500.json` | v2 summary（schema 与 baseline 一致） |
+| `official_numbers.json` | 官方数字：456/500 = 91.20%，vs baseline +1.0 pp，infra errors 0 |
+| `integrity_audit.json` | 完整性审计（6 项全 PASS） |
+| `final500_integrity.txt` | 完整性检查（9 项全 PASS） |
+
+详见 `docs/pi05_h2_libero10_formal500_evaluation.md`。
 
 ### stage8_experimental/ — Stage 8 实验记录（非正式）
 

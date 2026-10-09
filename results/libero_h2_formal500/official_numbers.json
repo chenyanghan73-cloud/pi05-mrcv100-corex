@@ -1,0 +1,28 @@
+{
+  "schema": "h2_formal500.official_numbers.v1",
+  "generated_at": "2026-10-09 14:03:49",
+  "h2_formal500": {
+    "completed": 500,
+    "successes": 456,
+    "failures": 44,
+    "observed_rate_pct": 91.2
+  },
+  "baseline_full500": {
+    "completed": 500,
+    "successes": 451,
+    "observed_rate_pct": 90.2
+  },
+  "delta_pct_points": 1.0,
+  "reference_pi05_official": 92.4,
+  "infra_invalid_attempts": 0,
+  "timing": {
+    "journal_calls": 28141,
+    "n": 56282,
+    "p50_ms": 817.183,
+    "p95_ms": 1513.455,
+    "p99_ms": 2055.937,
+    "min_ms": 327.035,
+    "max_ms": 3505.686,
+    "mean_ms": 842.244
+  }
+}

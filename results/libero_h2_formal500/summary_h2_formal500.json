@@ -1,0 +1,96 @@
+{
+  "completed_runs": 500,
+  "expected_runs": 500,
+  "missing_runs": [],
+  "per_suite": {
+    "libero_10": {
+      "completed": 500,
+      "per_task": {
+        "0": {
+          "completed": 50,
+          "success_rate": 0.96,
+          "successes": 48
+        },
+        "1": {
+          "completed": 50,
+          "success_rate": 1.0,
+          "successes": 50
+        },
+        "2": {
+          "completed": 50,
+          "success_rate": 0.88,
+          "successes": 44
+        },
+        "3": {
+          "completed": 50,
+          "success_rate": 0.92,
+          "successes": 46
+        },
+        "4": {
+          "completed": 50,
+          "success_rate": 0.96,
+          "successes": 48
+        },
+        "5": {
+          "completed": 50,
+          "success_rate": 0.8,
+          "successes": 40
+        },
+        "6": {
+          "completed": 50,
+          "success_rate": 0.86,
+          "successes": 43
+        },
+        "7": {
+          "completed": 50,
+          "success_rate": 0.98,
+          "successes": 49
+        },
+        "8": {
+          "completed": 50,
+          "success_rate": 0.82,
+          "successes": 41
+        },
+        "9": {
+          "completed": 50,
+          "success_rate": 0.94,
+          "successes": 47
+        }
+      },
+      "success_rate": 0.912,
+      "successes": 456
+    }
+  },
+  "precision": "bf16",
+  "rollout_protocol": {
+    "max_steps": 520,
+    "replan_steps": 5,
+    "wait_steps": 10
+  },
+  "schema": "apxinf.libero-eval.v2",
+  "success_rate": 0.912,
+  "successes": 456,
+  "suites": [
+    "libero_10"
+  ],
+  "timing": {
+    "episodes": 500,
+    "per_call_ms": {
+      "inference_ms": 940.4975,
+      "model_ms": 744.3581,
+      "preprocess_ms": 3.0269,
+      "server_processor_ms": 4.8943,
+      "websocket_transport_ms": 191.2452
+    },
+    "total_inference_calls": 28093,
+    "total_seconds": {
+      "inference_seconds": 26421.397579,
+      "model_seconds": 20911.252628,
+      "preprocess_seconds": 85.033544,
+      "server_processor_seconds": 137.494778,
+      "websocket_transport_seconds": 5372.650173
+    }
+  },
+  "transport": "openpi_websocket",
+  "updated_unix_seconds": 1791525813.1736693
+}

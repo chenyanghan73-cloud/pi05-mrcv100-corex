@@ -1,0 +1,38 @@
+{
+  "schema": "h2_formal500.integrity_audit.v1",
+  "generated_at": "2026-10-09 14:03:49",
+  "tag": "h2_formal500",
+  "worker_ledgers": [
+    "rollout_h2_formal500_w1.jsonl",
+    "rollout_h2_formal500_w10.jsonl",
+    "rollout_h2_formal500_w2.jsonl",
+    "rollout_h2_formal500_w3.jsonl",
+    "rollout_h2_formal500_w4.jsonl",
+    "rollout_h2_formal500_w5.jsonl",
+    "rollout_h2_formal500_w6.jsonl",
+    "rollout_h2_formal500_w7.jsonl",
+    "rollout_h2_formal500_w8.jsonl",
+    "rollout_h2_formal500_w9.jsonl"
+  ],
+  "completed": 500,
+  "successes": 456,
+  "failures": 44,
+  "observed_rate_pct": 91.2,
+  "missing": 0,
+  "missing_keys": [],
+  "seeds": [
+    7
+  ],
+  "precisions": [
+    "bf16"
+  ],
+  "infra_invalid_attempts": 0,
+  "checks": {
+    "completed_500_of_500": true,
+    "unique_500": true,
+    "missing_0": true,
+    "success_plus_failure_500": true,
+    "seed_locked_7": true,
+    "precision_bf16": true
+  }
+}
