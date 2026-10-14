@@ -20,6 +20,14 @@
 ✅ 2-view 公平 PyTorch 对照
 ✅ LIBERO-10 实机任务评测（正式 500/500）
 ✅ LIBERO-10 H2 优化版正式评测（500/500，91.20%）
+✅ LIBERO-10 H3-v1 主线版正式评测（500/500，91.40%，2026-10-13 完成）
+✅ 四版本 L0/L1/L2 三层性能对照（Stage10-L012，2026-10-12）
+
+**最终主线（H3-v1，推理优化，非重训练）：**
+L2 Python API P50 = 133.36 ms（Baseline 626.26 ms 的 4.70×）；
+LIBERO-10 正式 500 轮 457/500 = 91.40%（vs H2 91.20%，McNemar p=1.0）。
+注意：H3-v1 固定输入数值一致性门槛维持 FAIL（max_abs=0.0283>0.01），
+详见 `docs/stage10_h3v1_formal500_final.md` §4。
 
 Official ApxInf/Rust L0:
 955.26 ms
@@ -297,6 +305,12 @@ runtime 的 wrapper 边界（`predict_action_chunk` / Rust 入口）；L2 = Pyth
 - LIBERO-10 H2 优化版正式评测报告：`docs/pi05_h2_libero10_formal500_evaluation.md`
 - 时间线：`docs/WORKLOG.md`
 - 复现指南：`docs/REPRODUCIBILITY.md`
+- 四版本三层性能对照：`docs/stage10_l012_fourvariant_benchmark.md`
+- H3-v1 正式500轮验收：`docs/stage10_h3v1_formal500_final.md`
+- H2/H3-v1 逐轮配对统计：`docs/stage10_h2_vs_h3v1_paired.md`
+- H3-v1 冻结清单：`docs/stage11a_h3v1_freeze_manifest.md`
+- Warm-Start 只读适配审计：`docs/stage11a_warmstart_audit.md`
+- 项目最终状态：`docs/PROJECT_FINAL_STATUS.md`
 - 结果索引：`results/README.md`
 
 ## 注意
