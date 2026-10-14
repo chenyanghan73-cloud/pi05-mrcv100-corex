@@ -1,0 +1,21 @@
+# 01 完整工程归档核验日志
+时间: 2026-10-14 11:13:33 +0800
+归档: /home/as/AsTestLog/backup/PI05_ApxInf_MRCV100_CoreX_FULL_ARCHIVE_20261014.tar.gz
+大小: 1121217565 bytes (1.044 GiB)
+SHA256: 3225316d8947865542e0a39d4d5f24a836f69ec2f2ba032a5e148e5ddf079cf8
+gzip -t: PASS (GZIP_INTEGRITY_OK)
+tar 条目数: 33110 (与要求 33,110 一致)
+恢复抽查目录: /tmp/pi05_restore_verify (独立临时目录, 完整解压 exit=0, 2.2G)
+
+## 恢复抽查 SHA256 比对（恢复副本 vs 工作区原件）
+MATCH cdac1232f8868c1197decb3343a307ab36989fa12811abc70f6a072972def1a2  ApxInf-main/crates/apxinf-cuda-new/native/patches/fa2-direct-e4m3-output.patch
+MATCH a1f1b8c5df1f66c51c4d94af3e0486c02fcac561eea4f6df3b83566b9de74557  release/pi05_mrcv100_corex/patches/pytorch_3view_to_2view.patch
+MATCH 3567a020be2a1dee...  results/corex_stage8_rebuild/h2/source_diff/h2.patch (H3-v1 补丁链 1/2)
+MATCH 58d75450bed4187a...  results/corex_stage8_rebuild/h2h3/source_diff/h3.patch (H3-v1 补丁链 2/2)
+MATCH cf5adaa509367317b8a0403b9d301f205bdf58f876910dc3566c00af94d3843a  venv_eval/apxinf_py.cpython-312-aarch64-linux-gnu.so (H3-v1 正式500轮实际推理 wheel, 与Stage11A冻结清单一致)
+NOTE  build_out/apxinf_py-0.1.0-cp312-cp312-manylinux_2_31_aarch64.whl 为 22 字节占位文件(PK头); 正式500轮实际使用的 .so 已归档并核验 MATCH
+MATCH rollout_full500.jsonl      lines=500 (Baseline 500轮账本)
+MATCH rollout_h2_formal500.jsonl lines=500 (H2 500轮账本)
+MATCH rollout_h3v1_formal500.jsonl lines=500 (H3-v1 500轮账本)
+MATCH results/stage10_l012_fourvariant/ANALYSIS.md (四变体 L0/L1/L2 Benchmark)
+MATCH release/.../pytorch_l012_benchmark.json / native_benchmark_repeat3.json / PERFORMANCE_FINAL.csv

@@ -1,0 +1,64 @@
+# 03 Gitee 远端核验证据
+时间: 2026-10-14 11:13:44 +0800
+远端: git@gitee.com:han-cheengyang/pi05-mrcv100-corex.git
+
+## git ls-remote origin 实际输出
+e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2	HEAD
+e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2	refs/heads/main
+82874fb915a86ca029bbfa681e7f0f57ff7fb896	refs/tags/pi05-corex-h3v1-final-20261014
+e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2	refs/tags/pi05-corex-h3v1-final-20261014^{}
+
+## 本地 vs 远端一致性
+local HEAD : e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2
+remote HEAD: e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2
+local tag  : 82874fb915a86ca029bbfa681e7f0f57ff7fb896 (annotated tag object)
+tag ->commit: e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2
+remote tag : 82874fb915a86ca029bbfa681e7f0f57ff7fb896
+rtag->commit: e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2
+
+## 最近提交
+e4a380c stage closeout: H3-v1 formal500 final (457/500, 91.40%), four-variant L0/L1/L2 benchmark, Stage11A freeze+warmstart audit, project final status
+4d9e84e libero10: H2 optimized formal 500-episode evaluation - 91.2% success (456/500, +1.0pp vs baseline), 0 infra errors, integrity audit PASS
+d75bd49 archive: finalize H2 validation and Stage9 H3-v2 investigation
+e027861 libero10: formal 500-episode evaluation - 90.2% success, 0 infra errors, 3-caliber latency report, sha256 integrity seal
+7ee7bc7 docs: add full per-layer (p50/p95/mean/std/min/max) ApxInf 3-round and PyTorch L0/L1/L2 tables to README
+
+## 仓库内源码与补丁清单 (git ls-files 中 patch/source 相关)
+patches/corex_adaptation_notes.md
+patches/pytorch_3view_to_2view.patch
+results/corex_stage8_rebuild/h2/source_diff/h2.patch
+results/corex_stage8_rebuild/h2h3/correctness/killswitch_check.py
+results/corex_stage8_rebuild/h2h3/source_diff/h3.patch
+results/corex_stage9_h3v2/02_microprobe/capture_real_mha.py
+results/corex_stage9_h3v2/02_microprobe/compounding_drift_proof.py
+results/corex_stage9_h3v2/02_microprobe/cublas_fp32_logits_probe.cu
+results/corex_stage9_h3v2/02_microprobe/error_decomposition.py
+results/corex_stage9_h3v2/02_microprobe/validate_probe_wheel.py
+results/corex_stage9_h3v2/03_h3v2_source/probe_capture/probe_capture.patch
+results/corex_stage9_h3v2/03_h3v2_source/v2b/h3v2b.patch
+results/corex_stage9_h3v2/05_correctness_h10_t10/eager_vs_replay.py
+results/corex_stage9_h3v2/05_correctness_h10_t10/killswitch_fresh_process.py
+results/corex_stage9_h3v2/06_benchmark_h10_t10/run_benchmark.py
+results/corex_stage9_h3v2/08_benchmark_t49/run_t49.py
+results/corex_stage9_h3v2/restore_points/post_restore_h2_sanity.py
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2.patch
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/adapters/cublas_adapter.cu
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/build.rs
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/kernels/custom/attention.cuh
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/kernels/custom/reduction.cuh
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/src/cublas.rs
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/src/ffi/cublas.rs
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/src/ffi/custom.rs
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-cuda/src/kernels/attention.rs
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-model/examples/pi05_stage8_attn_bench.rs
+results/corex_stage9_h3v2/restore_points/rp0_h2/h2_source/crates/apxinf-model/examples/pi05_stage8_profile.rs
+scripts/apxinf_corex_bench.py
+scripts/pi05_pytorch_2view_bench.py
+scripts/pi05_pytorch_l012_bench.py
+scripts/pi05_pytorch_native_bench.py
+
+## H3-v1 可恢复性结论
+仓库跟踪: h2.patch(3567a020...) + h3.patch(58d75450...) + freeze manifest(docs/stage11a_h3v1_freeze_manifest.md) + REPRODUCIBILITY.md
+上游基线: ApxInf pristine ab498b08773ac8e886dcf39eb2162616dc64752b (ApxInf-main.zip 在 1.05GiB 归档内; 仓库内不含上游 zip)
+恢复链: 上游 ab498b08 pristine + h2.patch + h3.patch (+sentencepiece feature 补充, 见 freeze manifest §1) => H3-v1 构建树
+结论: 补丁与文档齐备, 给定上游源码即可按文档恢复 H3-v1; 上游源码实体保存于完整归档(已验证可恢复)

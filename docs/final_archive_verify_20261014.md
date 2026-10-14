@@ -54,5 +54,9 @@ PI 审核最终交付包后执行的归档核验，**14/14 项全部通过**（�
 ## 证据包
 
 完整核验日志、Gitee `ls-remote` 实际输出、仓库文件清单、归档 33,110 条目
-清单、权重状态报告与 PASS/FAIL 总表见工作区
-`deliverables/PI05_CoreX_FINAL_ARCHIVE_VERIFY.zip`（约 240 KB）。
+清单、权重状态报告与 PASS/FAIL 总表已收录于本仓库
+`docs/final_archive_verify_20261014/`（2026-10-14 全量同步入库，
+同步记录见其中 `08_gitee_full_sync_20261014.md`）；打包版另存于工作区
+`deliverables/PI05_CoreX_FINAL_ARCHIVE_VERIFY.zip`（约 240 KB），
+内容以仓库内文本版为准。项目工作区最终目录结构与维护不变量另见
+`docs/project_directory_structure.md`。

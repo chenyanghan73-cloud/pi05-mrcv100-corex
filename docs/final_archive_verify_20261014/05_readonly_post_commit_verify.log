@@ -1,0 +1,24 @@
+# 05 静态完整性检查时序说明 + 最终提交后只读状态验证
+验证时间: 2026-10-14 11:14:52 +0800
+
+## A. 静态完整性检查均在 Gitee 最终推送前完成
+  2026-09-29 07:17  libero_eval/final500_integrity.txt (Baseline 500轮完整性)
+  2026-09-30 10:05  archive_stage9/SHA256SUMS.txt (Stage9 推送前快照)
+  2026-10-09 14:10  libero_h2_formal500/final500_integrity.txt + integrity_audit.json (H2 500轮)
+  2026-10-13 19:10  stage10_h3_formal500/audit_final/FINAL_ENV_VERIFY.txt + 账本冻结 (H3-v1 500轮)
+  2026-10-14 10:40  最终提交 e4a380c / 推送 origin/main / Tag pi05-corex-h3v1-final-20261014
+  结论: 全部静态完整性检查时间戳均早于最终推送时间, 时序合规
+
+## B. 最终提交后只读状态验证 (本轮实测)
+git status --porcelain: [0 条] (空=工作区干净)
+git diff HEAD: CLEAN (工作区与 e4a380c 逐字节一致)
+HEAD == origin/main: e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2 == e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2
+tag deref: e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2 == remote e4a380cf548bb6aab8a6ce8ba980d925fa7d41d2 (一致)
+git fsck --full 输出:
+悬空 blob 9fe72f42d8c1cadf3b228543b3949595f22c6c81
+(悬空 blob 9fe72f42 为历史遗留无引用对象, 非损坏)
+
+## C. 关键交付物只读复核 (sha256 与 Stage11A 冻结清单一致)
+pi05_model/model.safetensors 21b8711787c4a75861b02cff6aa81675a3a943d32b435a68262ac4461e476ba4 MATCH
+model.safetensors(根目录)   f5edb2a0d5650082406d7cf72be9cc74bffd01f6438b847039ae658af79cf1ed MATCH
+本轮未对仓库执行 push/force-push/tag 改动; 未删除/移动/覆盖任何权重、账本、备份与隔离文件
