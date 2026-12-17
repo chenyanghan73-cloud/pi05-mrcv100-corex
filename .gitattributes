@@ -1,0 +1,29 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.patch text eol=lf
+*.cu text eol=lf
+*.cuh text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.log text eol=lf
+*.csv text eol=lf
+*.jsonl text eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.whl binary
+*.so binary
+*.o binary
+*.a binary
+*.safetensors binary
+*.bin binary
+*.pt binary
+*.pth binary
+*.npy binary
+*.npz binary
